@@ -1,0 +1,459 @@
+import { randomUUID } from "node:crypto";
+
+type ScoreCategory = "communication" | "history" | "reasoning" | "examination";
+
+type ChecklistItem = {
+  id: string;
+  label: string;
+  hint: string;
+  category: ScoreCategory;
+  keys: string[];
+};
+
+export type Station = {
+  id: string;
+  subject: string;
+  title: string;
+  shortTitle: string;
+  icon: string;
+  durationMinutes: number;
+  level: string;
+  brief: string;
+  patientOpening: string;
+  checklist: ChecklistItem[];
+  replyRules: Array<{ keys: string[]; text: string }>;
+  fallbackReply: string;
+};
+
+export type PracticeMessage = {
+  id: string;
+  role: "patient" | "learner";
+  content: string;
+  createdAt: Date;
+};
+
+export type PracticeSessionState = {
+  id: string;
+  station: Station;
+  startedAt: Date;
+  aiMode: "practice";
+  messages: PracticeMessage[];
+  coveredChecklistIds: Set<string>;
+};
+
+type PublicChecklistItem = Omit<ChecklistItem, "keys">;
+type PublicStation = Omit<Station, "replyRules" | "fallbackReply" | "checklist"> & {
+  checklist: PublicChecklistItem[];
+};
+
+const check = (
+  id: string,
+  label: string,
+  hint: string,
+  category: ScoreCategory,
+  keys: string[],
+): ChecklistItem => ({ id, label, hint, category, keys });
+
+const stations: Station[] = [
+  {
+    id: "chest-pain",
+    subject: "Medicine",
+    title: "Chest pain history",
+    shortTitle: "Chest pain",
+    icon: "heart-pulse",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A 55-year-old patient presents with chest discomfort. Take a focused history, identify red flags, and explain your next steps.",
+    patientOpening:
+      "Good morning, doctor. I've been having chest pain since this morning.",
+    checklist: [
+      check("identity", "Introduces self and confirms identity", "Name, role, patient name, consent", "communication", ["name", "introduce", "consent", "permission"]),
+      check("onset", "Clarifies pain onset, site, and duration", "When it began, where it is, how long it lasts", "history", ["when", "onset", "start", "where", "site", "duration", "long"]),
+      check("character", "Characterizes pain and radiation", "Quality, severity, radiation, aggravating factors", "history", ["character", "nature", "radiat", "spread", "pressure", "tight", "severity", "scale"]),
+      check("associated", "Asks about associated symptoms", "Breathlessness, sweating, nausea, palpitations", "history", ["breath", "sweat", "nausea", "vomit", "dizziness", "palpitation"]),
+      check("risk", "Checks cardiovascular risk factors", "Smoking, diabetes, hypertension, family history", "reasoning", ["smok", "diabet", "hypertension", "blood pressure", "cholesterol", "family", "risk"]),
+      check("plan", "Explains examination and next steps", "Summary, examination, ECG, urgent plan", "examination", ["summar", "next", "ecg", "investigation", "examination", "emergency", "plan"]),
+    ],
+    replyRules: [
+      { keys: ["where", "site", "location"], text: "It is in the center of my chest, behind the breastbone." },
+      { keys: ["when", "onset", "start", "duration", "long"], text: "It started about two hours ago while I was walking. It has been coming and going." },
+      { keys: ["character", "nature", "pressure", "tight", "severity", "scale"], text: "It feels like pressure, around 7 out of 10." },
+      { keys: ["radiat", "spread"], text: "Sometimes it spreads to my left arm." },
+      { keys: ["breath", "sweat", "nausea", "vomit", "dizziness", "palpitation"], text: "I feel short of breath and a little sweaty. I have not vomited." },
+      { keys: ["smok", "diabet", "hypertension", "blood pressure", "cholesterol", "family", "risk"], text: "I have high blood pressure and diabetes. I used to smoke." },
+      { keys: ["summar", "next", "ecg", "investigation", "examination", "emergency", "plan"], text: "Thank you, doctor. What do you think is happening, and what will you do next?" },
+    ],
+    fallbackReply: "I am not sure, doctor. Could you ask me a more specific question about the pain?",
+  },
+  {
+    id: "asthma",
+    subject: "Medicine",
+    title: "Asthma history",
+    shortTitle: "Asthma",
+    icon: "wind",
+    durationMinutes: 8,
+    level: "Foundation",
+    brief:
+      "A 22-year-old patient presents with recurrent episodes of wheezing and breathlessness. Take a focused respiratory history.",
+    patientOpening: "Doctor, I have been getting attacks of breathlessness and wheezing.",
+    checklist: [
+      check("identity", "Introduces self and confirms identity", "Name, role, consent, patient concerns", "communication", ["name", "introduce", "consent", "permission"]),
+      check("pattern", "Clarifies onset and pattern of symptoms", "Frequency, duration, day/night variation", "history", ["when", "onset", "duration", "night", "morning", "pattern", "frequency"]),
+      check("symptoms", "Asks about wheezing, cough, and tightness", "Core respiratory symptoms and impact", "history", ["wheez", "cough", "tight", "symptom", "breath"]),
+      check("triggers", "Identifies triggers", "Dust, pollen, exercise, cold air, smoke", "history", ["trigger", "dust", "pollen", "exercise", "cold", "smoke", "allerg"]),
+      check("severity", "Assesses severity and emergency symptoms", "Sleep, speech, admissions, acute red flags", "reasoning", ["severe", "hospital", "emergency", "speak", "sleep", "attack"]),
+      check("treatment", "Checks treatment and inhaler technique", "Reliever, preventer, technique, adherence", "examination", ["inhaler", "medication", "salbutamol", "steroid", "treatment", "technique", "examine", "plan"]),
+    ],
+    replyRules: [
+      { keys: ["when", "onset", "duration", "night", "morning", "pattern", "frequency"], text: "It has happened several times over the last six months, especially at night." },
+      { keys: ["wheez", "cough", "tight", "symptom", "breath"], text: "I wheeze, cough, and feel tight in my chest during attacks." },
+      { keys: ["trigger", "dust", "pollen", "exercise", "cold", "smoke", "allerg"], text: "Dust and cold air seem to make it worse." },
+      { keys: ["severe", "hospital", "emergency", "speak", "sleep", "attack"], text: "I sometimes wake at night, but I have never been admitted to hospital." },
+      { keys: ["inhaler", "medication", "salbutamol", "steroid", "treatment", "technique"], text: "I use a blue inhaler occasionally, but I am not sure how to use it properly." },
+      { keys: ["summar", "plan", "examination", "spirometry", "next"], text: "What tests do I need, and how can I prevent these attacks?" },
+    ],
+    fallbackReply: "I am not sure, doctor. Could you ask me about what happens during one of the attacks?",
+  },
+  {
+    id: "stable-angina",
+    subject: "Medicine",
+    title: "Stable angina assessment",
+    shortTitle: "Stable angina",
+    icon: "activity",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A 62-year-old patient reports predictable chest tightness when walking uphill. Explore the symptoms, cardiovascular risk, and safety-net plan.",
+    patientOpening: "I get a tight feeling in my chest whenever I walk up the hill near my house.",
+    checklist: [
+      check("identity", "Introduces self, confirms identity, and gains consent", "Set the agenda and make the patient comfortable", "communication", ["name", "introduce", "consent", "permission", "agenda"]),
+      check("symptom-analysis", "Uses a structured pain analysis", "Site, character, severity, onset, duration, triggers, relief", "history", ["where", "site", "character", "pressure", "severity", "when", "duration", "trigger", "reliev"]),
+      check("associated", "Screens for associated and red-flag symptoms", "Breathlessness, syncope, palpitations, rest pain", "history", ["breath", "faint", "syncope", "palpitation", "rest", "sweat", "nausea"]),
+      check("risk", "Explores cardiovascular risk factors and medications", "Smoking, diabetes, lipids, family history, adherence", "history", ["smok", "diabet", "cholesterol", "family", "blood pressure", "medication", "tablet"]),
+      check("reasoning", "Explains the likely diagnosis and investigations", "Differentials, ECG, bloods, referral, safety net", "reasoning", ["diagnos", "differential", "ecg", "investigat", "refer", "risk", "plan"]),
+      check("examination", "Explains focused examination and immediate escalation", "Vitals, cardiovascular exam, urgent advice for rest pain", "examination", ["examin", "vital", "blood pressure", "pulse", "heart", "urgent", "emergency"]),
+    ],
+    replyRules: [
+      { keys: ["where", "site", "location"], text: "It is behind my breastbone and sometimes feels a little to the left." },
+      { keys: ["when", "duration", "walk", "exercise", "hill", "effort", "reliev"], text: "It starts after about ten minutes of brisk walking and settles within five minutes of resting." },
+      { keys: ["character", "pressure", "tight", "severity"], text: "It feels like a tight band, about 5 out of 10." },
+      { keys: ["breath", "faint", "syncope", "palpitation", "rest", "sweat", "nausea"], text: "I become a little breathless, but I have never fainted and it has not happened at rest." },
+      { keys: ["smok", "diabet", "cholesterol", "family", "blood pressure", "medication", "tablet"], text: "I have high blood pressure and high cholesterol. My father had a heart attack, and I take two tablets." },
+      { keys: ["diagnos", "differential", "ecg", "investigat", "refer", "plan", "examin"], text: "That sounds worrying. What tests will I need, and what should I do if it happens while I am resting?" },
+    ],
+    fallbackReply: "It usually happens with activity. Could you ask me what makes it better or worse?",
+  },
+  {
+    id: "abdominal-pain",
+    subject: "Surgery",
+    title: "Abdominal pain history",
+    shortTitle: "Abdominal pain",
+    icon: "stethoscope",
+    durationMinutes: 8,
+    level: "Foundation",
+    brief:
+      "A 34-year-old patient presents with right-sided abdominal pain. Take a systematic history and identify features needing urgent assessment.",
+    patientOpening: "Doctor, I have had a painful ache on the right side of my tummy since yesterday.",
+    checklist: [
+      check("identity", "Introduces self, confirms identity, and gains consent", "Use a calm, patient-centred opening", "communication", ["name", "introduce", "consent", "permission"]),
+      check("pain", "Characterizes the pain systematically", "Site, onset, character, radiation, severity, timing", "history", ["where", "site", "when", "onset", "character", "radiat", "severity", "scale"]),
+      check("associated", "Asks about gastrointestinal and urinary symptoms", "Vomiting, bowel habit, appetite, urine, fever", "history", ["vomit", "nausea", "bowel", "stool", "diarr", "constipat", "urine", "fever", "appetite"]),
+      check("red-flags", "Screens for red flags and relevant reproductive history", "Bleeding, pregnancy possibility, collapse, severe progression", "reasoning", ["bleed", "pregnan", "collapse", "faint", "worse", "severe", "red flag"]),
+      check("background", "Reviews medical, surgical, drug, and allergy history", "Previous operations, medicines, allergies", "history", ["medical", "surgery", "operation", "medication", "allerg", "past"]),
+      check("examination", "Explains examination, tests, and safety-netting", "Vitals, abdominal exam, urine, bloods, imaging, escalation", "examination", ["examin", "abdomen", "palpat", "vital", "urine", "blood", "scan", "urgent", "plan"]),
+    ],
+    replyRules: [
+      { keys: ["where", "site", "right"], text: "It started around my belly button but is now more painful on the lower right." },
+      { keys: ["when", "onset", "yesterday", "duration"], text: "It began yesterday afternoon and has gradually become more constant." },
+      { keys: ["character", "sharp", "severity", "scale", "radiat"], text: "It is a sharp pain, about 6 out of 10, and it hurts more when I move." },
+      { keys: ["vomit", "nausea", "bowel", "stool", "diarr", "constipat", "urine", "fever", "appetite"], text: "I feel nauseated and have not wanted to eat. I have not vomited, and my urine seems normal." },
+      { keys: ["bleed", "pregnan", "collapse", "faint", "worse", "severe", "red flag"], text: "I have not collapsed or noticed bleeding. The pain is definitely getting worse." },
+      { keys: ["examin", "abdomen", "palpat", "vital", "urine", "blood", "scan", "urgent", "plan"], text: "Will you need to examine my abdomen? I am worried it might be something serious." },
+    ],
+    fallbackReply: "The pain is difficult to describe. Could you ask me where it started and whether it has moved?",
+  },
+  {
+    id: "diabetes-counselling",
+    subject: "Endocrinology",
+    title: "Diabetes counselling",
+    shortTitle: "Diabetes counselling",
+    icon: "brain",
+    durationMinutes: 8,
+    level: "Foundation",
+    brief:
+      "A patient with newly diagnosed type 2 diabetes wants to understand what the diagnosis means and what they can do next.",
+    patientOpening: "I was told I have type 2 diabetes, and I am frightened that I will need injections straight away.",
+    checklist: [
+      check("opening", "Builds rapport and explores the patient's ideas and concerns", "Acknowledge emotion and ask what matters to them", "communication", ["introduce", "concern", "worry", "understand", "ideas", "expect", "permission"]),
+      check("understanding", "Checks understanding and explains the diagnosis clearly", "Use plain language and shared decision-making", "history", ["understand", "diagnos", "mean", "sugar", "glucose", "question"]),
+      check("lifestyle", "Discusses diet, activity, weight, and realistic goals", "Agree small, specific changes without blame", "history", ["diet", "food", "eat", "exercise", "activity", "weight", "goal", "walk"]),
+      check("medication", "Covers medicines, monitoring, and adherence", "Tablets, glucose checks, side effects, follow-up", "history", ["metformin", "tablet", "medication", "monitor", "glucose", "hba1c", "follow"]),
+      check("safety", "Explains hypo/hyperglycaemia and sick-day safety", "Symptoms, treatment, driving, when to seek help", "reasoning", ["hypo", "hyper", "thirst", "urine", "sick", "emergency", "warning", "safety"]),
+      check("review", "Explains complication screening and review plan", "Feet, eyes, blood pressure, kidneys, cardiovascular risk", "examination", ["foot", "eye", "retina", "kidney", "blood pressure", "examin", "review", "plan"]),
+    ],
+    replyRules: [
+      { keys: ["concern", "worry", "fright", "injection", "expect"], text: "I am worried that I have caused this and that I will immediately need insulin." },
+      { keys: ["understand", "diagnos", "mean", "sugar", "glucose", "question"], text: "I understand that my blood sugar is high, but I do not really know what that means day to day." },
+      { keys: ["diet", "food", "eat", "exercise", "activity", "weight", "goal", "walk"], text: "I eat a lot of takeaways and I do very little exercise because I work at a desk." },
+      { keys: ["metformin", "tablet", "medication", "monitor", "glucose", "hba1c", "follow"], text: "I have been prescribed metformin but I have not started it yet. I have not used a glucose meter before." },
+      { keys: ["hypo", "hyper", "thirst", "urine", "sick", "emergency", "warning", "safety"], text: "What symptoms should make me concerned, especially if I become unwell with a stomach bug?" },
+      { keys: ["foot", "eye", "retina", "kidney", "blood pressure", "examin", "review", "plan"], text: "Will I need checks for my eyes and feet, and how often should I come back?" },
+    ],
+    fallbackReply: "I am still trying to understand it. Could you explain what the diagnosis means for my daily life?",
+  },
+  {
+    id: "antenatal-examination",
+    subject: "Obstetrics",
+    title: "Antenatal examination",
+    shortTitle: "Antenatal examination",
+    icon: "baby",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A pregnant patient at 28 weeks attends for a routine review. Take a brief antenatal history, explain the examination, and give safety-net advice.",
+    patientOpening: "Doctor, I am 28 weeks pregnant and I am here for my routine check-up.",
+    checklist: [
+      check("consent", "Introduces self, confirms identity, consent, and chaperone preference", "Explain what you will do before touching the patient", "communication", ["name", "introduce", "consent", "chaperone", "permission", "comfortable"]),
+      check("gestation", "Confirms gestation, dates, and current pregnancy concerns", "LMP, due date, fetal movements, bleeding, pain", "history", ["weeks", "gestation", "lmp", "due date", "movement", "bleed", "pain", "symptom"]),
+      check("obstetric", "Reviews obstetric, medical, and medication history", "Previous pregnancies, hypertension, diabetes, medicines", "history", ["previous", "pregnan", "delivery", "miscarriage", "medical", "diabet", "hypertension", "medication"]),
+      check("danger-signs", "Checks danger signs and wellbeing", "Headache, visual symptoms, swelling, reduced movements", "reasoning", ["headache", "vision", "visual", "swelling", "movement", "danger", "urgent"]),
+      check("examination", "Explains the antenatal examination technique", "Vitals, urine, abdomen, fundal height, lie, presentation, fetal heart", "examination", ["examin", "blood pressure", "urine", "abdomen", "fundal", "lie", "presentation", "fetal heart"]),
+      check("plan", "Summarizes findings and explains follow-up", "Tests, supplements, vaccinations, return and escalation advice", "reasoning", ["summar", "follow", "iron", "folic", "vaccine", "return", "plan", "emergency"]),
+    ],
+    replyRules: [
+      { keys: ["weeks", "gestation", "lmp", "due date"], text: "I am 28 weeks according to my dating scan, and my due date is in about three months." },
+      { keys: ["movement", "bleed", "pain", "symptom"], text: "The baby is moving normally. I have had no bleeding or severe abdominal pain." },
+      { keys: ["previous", "pregnan", "delivery", "miscarriage", "medical", "diabet", "hypertension", "medication"], text: "This is my second pregnancy. My first birth was straightforward, and I have no major medical problems." },
+      { keys: ["headache", "vision", "visual", "swelling", "danger", "urgent"], text: "I have not had headaches or blurred vision. My ankles are a little swollen in the evening." },
+      { keys: ["examin", "blood pressure", "urine", "abdomen", "fundal", "lie", "presentation", "fetal heart"], text: "What will you check during the examination? Will you be able to hear the baby's heartbeat?" },
+      { keys: ["summar", "follow", "iron", "folic", "vaccine", "return", "plan", "emergency"], text: "When should I come back, and which symptoms should make me seek help sooner?" },
+    ],
+    fallbackReply: "Everything has felt mostly normal. Could you ask me about my pregnancy dates or the baby's movements?",
+  },
+];
+
+const sessions = new Map<string, PracticeSessionState>();
+
+export function listStations(): PublicStation[] {
+  return stations.map(stripRules);
+}
+
+export function getStation(id: string): PublicStation | undefined {
+  const station = stations.find((item) => item.id === id);
+  return station ? stripRules(station) : undefined;
+}
+
+export function createSession(stationId: string): PracticeSessionState | undefined {
+  const station = stations.find((item) => item.id === stationId);
+  if (!station) return undefined;
+
+  const session: PracticeSessionState = {
+    id: randomUUID(),
+    station,
+    startedAt: new Date(),
+    aiMode: "practice",
+    messages: [
+      {
+        id: randomUUID(),
+        role: "patient",
+        content: station.patientOpening,
+        createdAt: new Date(),
+      },
+    ],
+    coveredChecklistIds: new Set(),
+  };
+  sessions.set(session.id, session);
+  return session;
+}
+
+export function getSession(id: string): PracticeSessionState | undefined {
+  return sessions.get(id);
+}
+
+export function serializeSession(session: PracticeSessionState) {
+  return {
+    id: session.id,
+    station: stripRules(session.station),
+    startedAt: session.startedAt,
+    aiMode: session.aiMode,
+    messages: session.messages,
+    coveredChecklistIds: Array.from(session.coveredChecklistIds),
+  };
+}
+
+export function answerPatient(
+  session: PracticeSessionState,
+  learnerText: string,
+): { message: PracticeMessage; coveredChecklistIds: string[] } {
+  const learnerMessage: PracticeMessage = {
+    id: randomUUID(),
+    role: "learner",
+    content: learnerText,
+    createdAt: new Date(),
+  };
+  session.messages.push(learnerMessage);
+
+  findChecklistMatches(session.station, learnerText).forEach((id) =>
+    session.coveredChecklistIds.add(id),
+  );
+
+  const lower = learnerText.toLowerCase();
+  const matched = session.station.replyRules.find((rule) =>
+    rule.keys.some((key) => lower.includes(key)),
+  );
+  const patientMessage: PracticeMessage = {
+    id: randomUUID(),
+    role: "patient",
+    content: matched?.text ?? session.station.fallbackReply,
+    createdAt: new Date(),
+  };
+  session.messages.push(patientMessage);
+
+  return {
+    message: patientMessage,
+    coveredChecklistIds: Array.from(session.coveredChecklistIds),
+  };
+}
+
+export function completeSession(session: PracticeSessionState) {
+  const checklist = session.station.checklist;
+  const learnerText = session.messages
+    .filter((message) => message.role === "learner")
+    .map((message) => message.content.toLowerCase())
+    .join(" ");
+  const scoreBreakdown = buildScoreBreakdown(session, learnerText);
+  const score = scoreBreakdown.reduce((total, item) => total + item.score, 0);
+  const grade = score >= 80 ? "Strong pass" : score >= 60 ? "Pass" : "Keep practicing";
+  const feedback = checklist.map((item) => {
+    const covered = session.coveredChecklistIds.has(item.id);
+    return {
+      checklistId: item.id,
+      label: item.label,
+      status: covered ? ("covered" as const) : ("missed" as const),
+      coaching: covered
+        ? `You addressed this ${item.category} domain. Keep the question focused and reflect the answer back when helpful.`
+        : `Try asking about ${item.hint.toLowerCase()} before moving to the next part of the station.`,
+    };
+  });
+
+  return {
+    sessionId: session.id,
+    station: stripRules(session.station),
+    score,
+    grade,
+    summary:
+      score >= 80
+        ? "You balanced communication, information gathering, reasoning, and examination technique well."
+        : score >= 60
+          ? "You made a solid start. Use the domain scores to choose one or two habits for your next run."
+          : "Keep practicing a systematic approach. Start with a clear opening, then make your reasoning and examination plan explicit.",
+    feedback,
+    scoreBreakdown,
+    examinerNote:
+      "This is a zero-cost local OSCE simulator. The patient follows scripted clinical scenarios and the score is an educational guide, not a validated clinical assessment.",
+    aiMode: "practice" as const,
+  };
+}
+
+function stripRules(station: Station): PublicStation {
+  const { replyRules: _replyRules, fallbackReply: _fallbackReply, checklist, ...publicStation } = station;
+  return {
+    ...publicStation,
+    checklist: checklist.map(({ keys: _keys, ...item }) => item),
+  };
+}
+
+function findChecklistMatches(station: Station, text: string): string[] {
+  const lower = text.toLowerCase();
+  return station.checklist
+    .filter((item) => item.keys.some((key) => lower.includes(key)))
+    .map((item) => item.id);
+}
+
+function buildScoreBreakdown(session: PracticeSessionState, learnerText: string) {
+  const covered = session.station.checklist;
+  const historyItems = covered.filter((item) => item.category === "history");
+  const historyCovered = historyItems.filter((item) =>
+    session.coveredChecklistIds.has(item.id),
+  ).length;
+  const communicationScore = keywordScore(learnerText, [
+    ["introduce", "name", "role"],
+    ["consent", "permission", "comfortable"],
+    ["concern", "ideas", "expect", "understand"],
+    ["thank", "summar", "open question"],
+  ]);
+  const reasoningScore = keywordScore(learnerText, [
+    ["diagnos", "differential", "likely", "cause"],
+    ["red flag", "risk", "urgent", "emergency"],
+    ["investigat", "test", "ecg", "blood"],
+    ["plan", "safety net", "follow", "refer"],
+  ]);
+  const examinationScore = keywordScore(learnerText, [
+    ["examin", "assess"],
+    ["vital", "blood pressure", "pulse", "temperature"],
+    ["inspect", "palpat", "percuss", "auscultat"],
+    ["technique", "chaperone", "explain before"],
+  ]);
+
+  return [
+    {
+      category: "communication" as const,
+      label: "Communication",
+      score: communicationScore,
+      maxScore: 25,
+      comment: communicationComment(communicationScore),
+    },
+    {
+      category: "history" as const,
+      label: "History taking",
+      score: historyItems.length
+        ? Math.round((historyCovered / historyItems.length) * 25)
+        : 0,
+      maxScore: 25,
+      comment:
+        historyCovered === historyItems.length
+          ? "You explored the main history domains."
+          : "Cover the core symptom, background, and context questions before moving on.",
+    },
+    {
+      category: "reasoning" as const,
+      label: "Clinical reasoning",
+      score: reasoningScore,
+      maxScore: 25,
+      comment: reasoningComment(reasoningScore),
+    },
+    {
+      category: "examination" as const,
+      label: "Examination technique",
+      score: examinationScore,
+      maxScore: 25,
+      comment: examinationComment(examinationScore),
+    },
+  ];
+}
+
+function keywordScore(text: string, groups: string[][]): number {
+  const matchedGroups = groups.filter((group) =>
+    group.some((keyword) => text.includes(keyword)),
+  ).length;
+  return Math.round((matchedGroups / groups.length) * 25);
+}
+
+function communicationComment(score: number): string {
+  if (score >= 20) return "You created a clear, respectful structure for the conversation.";
+  if (score >= 12) return "Your opening had some patient-centred elements; make consent and concerns more explicit.";
+  return "Start with your introduction, consent, agenda, and the patient's main concern.";
+}
+
+function reasoningComment(score: number): string {
+  if (score >= 20) return "You made your risk assessment, investigation, and plan visible.";
+  if (score >= 12) return "Add a brief differential, red flags, and a clear next-step plan.";
+  return "Say what you are concerned about, what you would investigate, and when you would escalate.";
+}
+
+function examinationComment(score: number): string {
+  if (score >= 20) return "You described a safe, focused examination with appropriate technique.";
+  if (score >= 12) return "Name the key observations, vital signs, and examination steps you would perform.";
+  return "Explain the examination before doing it and state the focused technique and safety checks.";
+}

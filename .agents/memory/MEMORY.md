@@ -1,0 +1,1 @@
+- [Generated client compiler libs](generated-client-compiler-libs.md) — generated fetch clients may require DOM iterable types in their package tsconfig.

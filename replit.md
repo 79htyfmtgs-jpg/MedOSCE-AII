@@ -1,6 +1,6 @@
-# [Project name]
+# MedOSCE AI
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+MedOSCE AI is a responsive OSCE rehearsal space for medical students, with timed stations, virtual-patient conversations, and structured feedback.
 
 ## Run & Operate
 
@@ -22,15 +22,26 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/medosce-ai/src/App.tsx` — responsive station library, practice room, and results screens
+- `artifacts/medosce-ai/src/index.css` — shared MedOSCE visual language and responsive styling
+- `artifacts/api-server/src/lib/medosce.ts` — local scripted station catalog, practice session state, scoring, and examiner feedback
+- `artifacts/api-server/src/routes/medosce.ts` — typed station and practice session API routes
+- `lib/api-spec/openapi.yaml` — source of truth for station and practice session contracts
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Practice sessions are held in server memory for the MVP; the browser stores the active session and most recent result so refreshes remain usable during development.
+- Patient replies are fully local and scripted, so the MVP has no external AI dependency, API key, or subscription requirement.
+- Scores are calculated locally across communication, history taking, clinical reasoning, and examination technique.
+- The client is generated from the shared OpenAPI contract and uses React Query hooks for station and session operations.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Browse and filter a small OSCE station library.
+- Start a timed session with a station-specific checklist.
+- Ask questions in a patient conversation and see checklist coverage update.
+- Finish a run to receive a score, grade, examiner note, and item-level coaching.
+- Use the same flow on desktop and mobile web.
 
 ## User preferences
 
@@ -38,7 +49,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Do not add a paid AI dependency to the core simulator; the local scripted fallback is the product's zero-cost baseline.
+- After changing `lib/api-spec/openapi.yaml`, run `pnpm --filter @workspace/api-spec run codegen` before using new client hooks or server schemas.
 
 ## Pointers
 

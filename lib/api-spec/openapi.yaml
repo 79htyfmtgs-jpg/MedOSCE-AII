@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: stations
+    description: OSCE station catalog
+  - name: practice
+    description: Practice sessions and assessment
 paths:
   /healthz:
     get:
@@ -24,6 +28,104 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /stations:
+    get:
+      operationId: listStations
+      tags: [stations]
+      summary: List available OSCE stations
+      responses:
+        "200":
+          description: Available stations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Station"
+  /stations/{id}:
+    get:
+      operationId: getStation
+      tags: [stations]
+      summary: Get an OSCE station
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OSCE station
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Station"
+        "404":
+          description: Station not found
+  /practice-sessions:
+    post:
+      operationId: createPracticeSession
+      tags: [practice]
+      summary: Start a practice session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PracticeSessionInput"
+      responses:
+        "201":
+          description: Started practice session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PracticeSession"
+  /practice-sessions/{id}/messages:
+    post:
+      operationId: sendPracticeMessage
+      tags: [practice]
+      summary: Send a question to the virtual patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PracticeMessageInput"
+      responses:
+        "200":
+          description: Patient response and updated assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PracticeMessageResponse"
+        "404":
+          description: Practice session not found
+  /practice-sessions/{id}/complete:
+    post:
+      operationId: completePracticeSession
+      tags: [practice]
+      summary: Complete a practice session and receive feedback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Practice results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PracticeResults"
+        "404":
+          description: Practice session not found
 components:
   schemas:
     HealthStatus:
@@ -33,4 +135,180 @@ components:
           type: string
       required:
         - status
+    StationChecklistItem:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        hint:
+          type: string
+        category:
+          type: string
+          enum: [communication, history, reasoning, examination]
+      required: [id, label, hint, category]
+    Station:
+      type: object
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        title:
+          type: string
+        shortTitle:
+          type: string
+        icon:
+          type: string
+        durationMinutes:
+          type: integer
+        level:
+          type: string
+        brief:
+          type: string
+        patientOpening:
+          type: string
+        checklist:
+          type: array
+          items:
+            $ref: "#/components/schemas/StationChecklistItem"
+      required:
+        - id
+        - subject
+        - title
+        - shortTitle
+        - icon
+        - durationMinutes
+        - level
+        - brief
+        - patientOpening
+        - checklist
+    PracticeSessionInput:
+      type: object
+      properties:
+        stationId:
+          type: string
+      required: [stationId]
+    PracticeSession:
+      type: object
+      properties:
+        id:
+          type: string
+        station:
+          $ref: "#/components/schemas/Station"
+        startedAt:
+          type: string
+          format: date-time
+        aiMode:
+          type: string
+          enum: [practice]
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/PracticeMessage"
+        coveredChecklistIds:
+          type: array
+          items:
+            type: string
+      required: [id, station, startedAt, aiMode, messages, coveredChecklistIds]
+    PracticeMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+          enum: [patient, learner]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, role, content, createdAt]
+    PracticeMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required: [content]
+    PracticeMessageResponse:
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/PracticeMessage"
+        coveredChecklistIds:
+          type: array
+          items:
+            type: string
+        aiMode:
+          type: string
+          enum: [practice]
+      required: [message, coveredChecklistIds, aiMode]
+    PracticeFeedback:
+      type: object
+      properties:
+        checklistId:
+          type: string
+        label:
+          type: string
+        status:
+          type: string
+          enum: [covered, missed]
+        coaching:
+          type: string
+      required: [checklistId, label, status, coaching]
+    PracticeScore:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [communication, history, reasoning, examination]
+        label:
+          type: string
+        score:
+          type: integer
+        maxScore:
+          type: integer
+        comment:
+          type: string
+      required: [category, label, score, maxScore, comment]
+    PracticeResults:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        station:
+          $ref: "#/components/schemas/Station"
+        score:
+          type: integer
+        grade:
+          type: string
+        summary:
+          type: string
+        feedback:
+          type: array
+          items:
+            $ref: "#/components/schemas/PracticeFeedback"
+        scoreBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/PracticeScore"
+        examinerNote:
+          type: string
+        aiMode:
+          type: string
+          enum: [live, practice]
+      required:
+        - sessionId
+        - station
+        - score
+        - grade
+        - summary
+        - feedback
+        - scoreBreakdown
+        - examinerNote
+        - aiMode
 
