@@ -1,0 +1,37 @@
+We need to improve MedOSCE AI’s chest pain station scoring and prepare the MVP for worldwide launch.
+
+First, inspect the existing codebase, especially the chest pain scenario, natural-language intent matching, checklist scoring, conversation flow, and station completion logic.
+
+Current bugs:
+
+1. The virtual patient responds naturally to questions such as breathlessness, sweating, and smoking history.
+2. When the student asks “ECG required” or “Chest examination,” the patient repeats “What do you think is happening, and what will you do next?” instead of progressing appropriately.
+3. The checklist should recognize clinically meaningful questions and actions, not only exact phrases.
+
+Tasks:
+
+1. Fix intent matching using normalized text, word boundaries, and ranked clinical intents. Avoid substring collisions such as “anywhere” matching “where.”
+2. Separate patient-response logic from checklist-scoring logic. A student question should be scored independently of whether the patient has a scripted response.
+3. Support natural-language variations:
+    * “Can you describe the pain?”
+    * “Where exactly does it hurt?”
+    * “Does it spread to your arm or jaw?”
+    * “Do you feel short of breath?”
+    * “Do you have diabetes or high blood pressure?”
+    * “Have you ever smoked?”
+    * “I would like to examine your chest.”
+    * “I would like to perform an ECG.”
+4. For examination and investigation requests, the patient should acknowledge the action or provide an appropriate scripted response. The checklist should mark the relevant item as completed.
+5. Do not mark an item complete merely because a keyword appears in an unrelated sentence.
+6. Preserve the existing UI, timer, station library, conversation history, and checklist layout.
+
+Testing requirements:
+
+* Create at least 20 automated tests covering natural-language questions, synonyms, unrelated phrases, duplicate questions, and multi-intent questions.
+* Test all six chest pain checklist items.
+* Test that “anywhere” does not incorrectly trigger the pain-site rule.
+* Test that “ECG required” and “chest examination” advance the correct checklist items.
+* Test that unrelated questions do not falsely complete checklist items.
+* Report the test results and any remaining failures.
+
+After fixing the bug, recommend the next development step for the MVP based on the current architecture.

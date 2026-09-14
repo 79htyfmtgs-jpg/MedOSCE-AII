@@ -1,1 +1,2 @@
 - [Generated client compiler libs](generated-client-compiler-libs.md) — generated fetch clients may require DOM iterable types in their package tsconfig.
+- [Clinical intent matching](clinical-intent-matching.md) — normalize questions, use word boundaries, and rank multi-word intents before short clinical stems.

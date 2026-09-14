@@ -69,19 +69,61 @@ const stations: Station[] = [
       "Good morning, doctor. I've been having chest pain since this morning.",
     checklist: [
       check("identity", "Introduces self and confirms identity", "Name, role, patient name, consent", "communication", ["name", "introduce", "consent", "permission"]),
-      check("onset", "Clarifies pain onset, site, and duration", "When it began, where it is, how long it lasts", "history", ["when", "onset", "start", "where", "site", "duration", "long"]),
-      check("character", "Characterizes pain and radiation", "Quality, severity, radiation, aggravating factors", "history", ["character", "nature", "radiat", "spread", "pressure", "tight", "severity", "scale"]),
-      check("associated", "Asks about associated symptoms", "Breathlessness, sweating, nausea, palpitations", "history", ["breath", "sweat", "nausea", "vomit", "dizziness", "palpitation"]),
-      check("risk", "Checks cardiovascular risk factors", "Smoking, diabetes, hypertension, family history", "reasoning", ["smok", "diabet", "hypertension", "blood pressure", "cholesterol", "family", "risk"]),
-      check("plan", "Explains examination and next steps", "Summary, examination, ECG, urgent plan", "examination", ["summar", "next", "ecg", "investigation", "examination", "emergency", "plan"]),
+      check("onset", "Clarifies pain onset, site, and duration", "When it began, where it is, how long it lasts", "history", ["when did", "onset", "start", "begin", "where", "site", "location", "how long", "duration"]),
+      check("character", "Characterizes pain and radiation", "Quality, severity, radiation, aggravating factors", "history", ["describe", "what is it like", "character", "nature", "radiat", "spread", "travel", "anywhere", "pressure", "tight", "severity", "scale", "how bad"]),
+      check("associated", "Asks about associated symptoms", "Breathlessness, sweating, nausea, palpitations", "history", ["other symptom", "associated", "breath", "sweat", "nausea", "vomit", "dizziness", "palpitation"]),
+      check("risk", "Checks cardiovascular risk factors", "Smoking, diabetes, hypertension, family history", "reasoning", ["smok", "diabet", "hypertension", "blood pressure", "cholesterol", "family", "risk", "heart disease"]),
+      check("plan", "Explains examination and next steps", "Summary, examination, ECG, urgent plan", "examination", ["summar", "next", "ecg", "electrocardiogram", "investigation", "examination", "examine", "chest exam", "emergency", "plan"]),
     ],
     replyRules: [
-      { keys: ["where", "site", "location"], text: "It is in the center of my chest, behind the breastbone." },
-      { keys: ["when", "onset", "start", "duration", "long"], text: "It started about two hours ago while I was walking. It has been coming and going." },
-      { keys: ["character", "nature", "pressure", "tight", "severity", "scale"], text: "It feels like pressure, around 7 out of 10." },
-      { keys: ["radiat", "spread"], text: "Sometimes it spreads to my left arm." },
-      { keys: ["breath", "sweat", "nausea", "vomit", "dizziness", "palpitation"], text: "I feel short of breath and a little sweaty. I have not vomited." },
-      { keys: ["smok", "diabet", "hypertension", "blood pressure", "cholesterol", "family", "risk"], text: "I have high blood pressure and diabetes. I used to smoke." },
+      {
+        keys: ["where is the pain", "where exactly", "what part", "location", "site", "where"],
+        text: "It is in the center of my chest, behind the breastbone. I can point to the area with one finger.",
+      },
+      {
+        keys: ["when did it start", "how did it start", "come on", "sudden", "onset", "started", "begin"],
+        text: "It began about two hours ago while I was walking briskly. It came on over a minute rather than all at once.",
+      },
+      {
+        keys: ["describe", "how would you describe", "what is it like", "what does it feel like", "character", "nature", "pressure", "tight", "how severe", "how bad", "severity", "scale", "out of ten"],
+        text: "It feels like a heavy pressure or tight band, about 7 out of 10. It is not a sharp or stabbing pain.",
+      },
+      {
+        keys: ["does it travel", "where does it travel", "does it spread", "where does it go", "travel", "go to", "move to", "radiat", "spread", "arm", "jaw", "back"],
+        text: "It sometimes travels into my left arm and shoulder. It does not go through to my back.",
+      },
+      {
+        keys: ["how long", "how long does it last", "duration", "last", "how often", "frequency", "timing", "episode", "constant", "come and go"],
+        text: "Each episode lasts about 10 to 15 minutes. I have had two episodes today, and it settles when I stop walking.",
+      },
+      {
+        keys: ["what brings it on", "what makes it worse", "what makes it better", "aggravat", "reliev", "improv", "worse or better", "activity", "exercise", "walking", "stairs", "rest"],
+        text: "Walking quickly or climbing stairs brings it on. Resting makes it settle within about five minutes; eating and taking a deep breath do not change it.",
+      },
+      {
+        keys: ["anything else", "other symptom", "associated", "short of breath", "breathless", "sweat", "nausea", "vomit", "dizzy", "palpitation", "faint"],
+        text: "I become short of breath and sweaty, with mild nausea. I have not fainted and I do not notice palpitations.",
+      },
+      {
+        keys: ["past medical", "medical history", "any illnesses", "health problems", "previous conditions", "medical problem"],
+        text: "I have high blood pressure and type 2 diabetes. I have never had a heart attack or stroke.",
+      },
+      {
+        keys: ["medication", "medications", "medicines", "tablets", "drugs", "allerg", "taking", "prescribed"],
+        text: "I take amlodipine, metformin, and a cholesterol tablet. I do not have any known drug allergies.",
+      },
+      {
+        keys: ["smok", "diabet", "hypertension", "blood pressure", "family history", "risk factor", "cholesterol", "heart disease", "heart attack in the family"],
+        text: "I have high blood pressure and type 2 diabetes. I stopped smoking five years ago after about 20 pack-years. My father had a heart attack in his late fifties, and my cholesterol has been high.",
+      },
+      {
+        keys: ["perform an ecg", "would like to perform an ecg", "electrocardiogram", "heart tracing", "ecg required", "ecg"],
+        text: "An ECG sounds reasonable. I understand that it records the heart's electrical activity, and I am happy for you to arrange it.",
+      },
+      {
+        keys: ["chest examination", "chest exam", "examine your chest", "examine my chest", "listen to your chest", "auscultate", "examination"],
+        text: "Of course. I am happy for you to examine my chest; please explain what you are going to do first.",
+      },
       { keys: ["summar", "next", "ecg", "investigation", "examination", "emergency", "plan"], text: "Thank you, doctor. What do you think is happening, and what will you do next?" },
     ],
     fallbackReply: "I am not sure, doctor. Could you ask me a more specific question about the pain?",
@@ -298,10 +340,7 @@ export function answerPatient(
     session.coveredChecklistIds.add(id),
   );
 
-  const lower = learnerText.toLowerCase();
-  const matched = session.station.replyRules.find((rule) =>
-    rule.keys.some((key) => lower.includes(key)),
-  );
+  const matched = findBestReplyRule(session.station, learnerText);
   const patientMessage: PracticeMessage = {
     id: randomUUID(),
     role: "patient",
@@ -365,10 +404,49 @@ function stripRules(station: Station): PublicStation {
 }
 
 function findChecklistMatches(station: Station, text: string): string[] {
-  const lower = text.toLowerCase();
+  const normalized = normalizeClinicalText(text);
   return station.checklist
-    .filter((item) => item.keys.some((key) => lower.includes(key)))
+    .filter((item) =>
+      item.keys.some((key) =>
+        clinicalKeyMatches(normalized, normalizeClinicalText(key)),
+      ),
+    )
     .map((item) => item.id);
+}
+
+function findBestReplyRule(
+  station: Station,
+  text: string,
+): Station["replyRules"][number] | undefined {
+  const normalized = normalizeClinicalText(text);
+  return station.replyRules
+    .map((rule, index) => {
+      const matchedKeys = rule.keys
+        .map(normalizeClinicalText)
+        .filter((key) => clinicalKeyMatches(normalized, key));
+      const score = matchedKeys.reduce(
+        (total, key) => total + key.split(" ").length * 10 + key.length,
+        0,
+      );
+      return { rule, index, score };
+    })
+    .filter((candidate) => candidate.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)[0]?.rule;
+}
+
+function normalizeClinicalText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function clinicalKeyMatches(text: string, key: string): boolean {
+  if (key.includes(" ")) return text.includes(key);
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|\\s)${escapedKey}[a-z0-9]*(?=\\s|$)`).test(text);
 }
 
 function buildScoreBreakdown(session: PracticeSessionState, learnerText: string) {
