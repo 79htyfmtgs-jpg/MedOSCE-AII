@@ -93,14 +93,15 @@ function Logo({ compact = false }: { compact?: boolean }) {
       href="/"
       className="flex items-center gap-3"
       data-testid="link-logo-home"
-      aria-label="MedOSCE AI home"
+      aria-label="MedOSCE by Stallions MedNexus home"
     >
       <span className="relative grid size-9 shrink-0 place-items-center rounded-xl bg-[hsl(var(--sidebar-primary))] text-[hsl(var(--sidebar-primary-foreground))] shadow-sm">
         <PlusMark />
       </span>
       {!compact && (
-        <span className="font-serif text-xl font-semibold tracking-[-0.03em] text-[hsl(var(--sidebar-foreground))]">
-          MedOSCE <span className="text-[hsl(var(--sidebar-primary))]">AI</span>
+        <span className="leading-tight text-[hsl(var(--sidebar-foreground))]">
+          <span className="block font-serif text-xl font-semibold tracking-[-0.03em]">MedOSCE</span>
+          <span className="mt-0.5 block font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[hsl(var(--sidebar-primary))]">by Stallions MedNexus</span>
         </span>
       )}
     </Link>
@@ -165,7 +166,7 @@ function AppShell({ children }: { children: ReactNode }) {
               <span className="text-xs font-semibold">Practice, not advice</span>
             </div>
             <p className="mt-2 text-xs leading-5 text-[hsl(var(--sidebar-foreground)/.58)]">
-              MedOSCE is a rehearsal space for clinical communication. Always follow your school&apos;s guidance.
+              MedOSCE by Stallions MedNexus is a rehearsal space for clinical communication. Always follow your school&apos;s guidance.
             </p>
           </div>
         </div>
@@ -177,6 +178,7 @@ function AppShell({ children }: { children: ReactNode }) {
             <div>
               <p className="text-sm font-medium text-[hsl(var(--sidebar-foreground))]">Medical student</p>
               <p className="text-[11px] text-[hsl(var(--sidebar-foreground)/.48)]">Clinical foundations</p>
+              <p className="mt-1 text-[9px] uppercase tracking-[0.08em] text-[hsl(var(--sidebar-foreground)/.34)]">A Stallions Nexus Solutions company</p>
             </div>
             <MoreHorizontal className="ml-auto text-[hsl(var(--sidebar-foreground)/.45)]" size={17} />
           </div>
@@ -286,6 +288,7 @@ function Home() {
           title="Make the room feel familiar before the exam."
           description="Choose a station, speak your way through it, and build the habits that hold up under pressure."
         />
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[hsl(var(--accent))]">Learn. Practice. Perform.</p>
         <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card)/.72)] p-5 shadow-[0_10px_35px_hsl(199_39%_22%/.04)]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[hsl(var(--muted-foreground))]">Your rhythm</span>

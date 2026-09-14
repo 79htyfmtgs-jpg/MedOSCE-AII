@@ -1,6 +1,6 @@
-# MedOSCE AI
+# MedOSCE by Stallions MedNexus
 
-MedOSCE AI is a responsive OSCE rehearsal space for medical students, with timed stations, virtual-patient conversations, and structured feedback.
+MedOSCE by Stallions MedNexus is a responsive OSCE rehearsal space from Stallions Nexus Solutions, with timed stations, scripted virtual-patient conversations, and structured feedback. The product tagline is “Learn. Practice. Perform.”
 
 ## Run & Operate
 
