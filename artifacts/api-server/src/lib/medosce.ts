@@ -72,7 +72,7 @@ const stations: Station[] = [
       check("onset", "Clarifies pain onset, site, and duration", "When it began, where it is, how long it lasts", "history", ["when did", "onset", "start", "begin", "where", "site", "location", "how long", "duration"]),
       check("character", "Characterizes pain and radiation", "Quality, severity, radiation, aggravating factors", "history", ["describe", "what is it like", "character", "nature", "radiat", "spread", "travel", "anywhere", "pressure", "tight", "severity", "scale", "how bad"]),
       check("associated", "Asks about associated symptoms", "Breathlessness, sweating, nausea, palpitations", "history", ["other symptom", "associated", "breath", "sweat", "nausea", "vomit", "dizziness", "palpitation"]),
-      check("risk", "Checks cardiovascular risk factors", "Smoking, diabetes, hypertension, family history", "reasoning", ["smok", "diabet", "hypertension", "blood pressure", "cholesterol", "family", "risk", "heart disease"]),
+      check("risk", "Reviews cardiovascular background and risk factors", "Smoking, diabetes, hypertension, family history, medicines, and allergies", "reasoning", ["smok", "diabet", "hypertension", "blood pressure", "cholesterol", "family", "risk", "heart disease"]),
       check("plan", "Explains examination and next steps", "Summary, examination, ECG, urgent plan", "examination", ["summar", "next", "ecg", "electrocardiogram", "investigation", "examination", "examine", "chest exam", "emergency", "plan"]),
     ],
     replyRules: [
@@ -357,11 +357,7 @@ export function answerPatient(
 
 export function completeSession(session: PracticeSessionState) {
   const checklist = session.station.checklist;
-  const learnerText = session.messages
-    .filter((message) => message.role === "learner")
-    .map((message) => message.content.toLowerCase())
-    .join(" ");
-  const scoreBreakdown = buildScoreBreakdown(session, learnerText);
+  const scoreBreakdown = buildScoreBreakdown(session);
   const score = scoreBreakdown.reduce((total, item) => total + item.score, 0);
   const grade = score >= 80 ? "Strong pass" : score >= 60 ? "Pass" : "Keep practicing";
   const feedback = checklist.map((item) => {
@@ -405,13 +401,668 @@ function stripRules(station: Station): PublicStation {
 
 function findChecklistMatches(station: Station, text: string): string[] {
   const normalized = normalizeClinicalText(text);
-  return station.checklist
-    .filter((item) =>
-      item.keys.some((key) =>
-        clinicalKeyMatches(normalized, normalizeClinicalText(key)),
-      ),
-    )
-    .map((item) => item.id);
+  if (station.id === "chest-pain") {
+    return findChestPainChecklistMatches(normalized);
+  }
+
+  return findOtherStationChecklistMatches(station.id, normalized);
+}
+
+function findOtherStationChecklistMatches(
+  stationId: string,
+  normalized: string,
+): string[] {
+  const has = (keys: string[]) =>
+    keys.some((key) =>
+      clinicalKeyMatches(normalized, normalizeClinicalText(key)),
+    );
+  const matched: string[] = [];
+  const add = (id: string, condition: boolean) => {
+    if (condition) matched.push(id);
+  };
+
+  switch (stationId) {
+    case "asthma": {
+      add(
+        "identity",
+        has(["my name is", "introduce myself", "confirm your name", "what is your name", "consent", "permission", "comfortable"]),
+      );
+      add(
+        "pattern",
+        has([
+          "when did the breathlessness start",
+          "when did the wheezing start",
+          "when did the attacks start",
+          "how often do the attacks happen",
+          "how often do your attacks happen",
+          "how often are you getting attacks",
+          "how often does it happen",
+          "how frequently",
+          "how long does an attack last",
+          "how long do attacks last",
+          "onset",
+          "at night",
+          "wake you at night",
+          "day or night",
+          "pattern of the attacks",
+          "frequency of attacks",
+        ]),
+      );
+      add(
+        "symptoms",
+        has(["wheez", "wheezing", "cough", "tight chest", "chest tightness", "short of breath", "breathless", "breathlessness"]),
+      );
+      add(
+        "triggers",
+        has(["trigger", "dust", "pollen", "exercise", "cold air", "smoke", "allerg", "what brings on"]),
+      );
+      add(
+        "severity",
+        has([
+          "how severe",
+          "hospital",
+          "admitted",
+          "admission",
+          "emergency",
+          "speak in full sentences",
+          "too breathless to speak",
+          "severe attack",
+          "intensive care",
+        ]),
+      );
+      add(
+        "treatment",
+        has([
+          "inhaler",
+          "reliever",
+          "preventer",
+          "salbutamol",
+          "steroid",
+          "medication",
+          "medicine",
+          "asthma medication",
+          "asthma medicine",
+          "inhaler technique",
+          "how do you use your inhaler",
+          "adherence",
+          "asthma action plan",
+        ]),
+      );
+      break;
+    }
+    case "stable-angina": {
+      const painContext = has(["chest pain", "chest tightness", "chest discomfort", "angina", "pain"]);
+      add(
+        "identity",
+        has(["my name is", "introduce myself", "confirm your name", "what is your name", "consent", "permission", "comfortable"]),
+      );
+      add(
+        "symptom-analysis",
+        has([
+          "where is the pain",
+          "where exactly does it hurt",
+          "site of the pain",
+          "location of the pain",
+          "describe the pain",
+          "what does it feel like",
+          "what is it like",
+          "how severe",
+          "how bad",
+          "out of ten",
+          "when does the pain start",
+          "when did the pain start",
+          "how long does it last",
+          "what brings it on",
+          "what makes it worse",
+          "what makes it better",
+          "does it radiate",
+          "does it spread",
+          "does it travel",
+          "does it settle with rest",
+          "relieved by rest",
+        ]) ||
+          (painContext && has(["when", "where", "site", "location", "duration", "severity", "radiat", "spread", "travel", "worse", "better", "reliev", "trigger", "brings on", "brought on", "activity", "walk", "exercise"])),
+      );
+      add(
+        "associated",
+        has([
+          "short of breath",
+          "breathless",
+          "breathlessness",
+          "faint",
+          "syncope",
+          "palpitation",
+          "sweat",
+          "nausea",
+          "pain at rest",
+          "chest pain at rest",
+          "associated symptoms",
+        ]),
+      );
+      add(
+        "risk",
+        has([
+          "smok",
+          "tobacco",
+          "diabet",
+          "cholesterol",
+          "high blood pressure",
+          "hypertension",
+          "family history",
+          "heart disease",
+          "heart attack in the family",
+          "cardiovascular risk",
+          "medications for your heart",
+          "heart medication",
+          "medication",
+          "allergies",
+          "medical history",
+          "past medical",
+          "previous heart disease",
+        ]),
+      );
+      add(
+        "reasoning",
+        has([
+          "likely diagnosis",
+          "what do you think is happening",
+          "differential",
+          "possible cause",
+          "ecg",
+          "electrocardiogram",
+          "investigation",
+          "blood test",
+          "refer",
+          "referral",
+          "safety net",
+          "what should i do if",
+          "urgent plan",
+          "management plan",
+        ]),
+      );
+      add(
+        "examination",
+        has([
+          "examination",
+          "examine",
+          "check your pulse",
+          "check your blood pressure",
+          "vital signs",
+          "observations",
+          "listen to your heart",
+          "cardiovascular exam",
+          "heart sounds",
+        ]),
+      );
+      break;
+    }
+    case "abdominal-pain": {
+      const painContext = has(["abdominal pain", "stomach pain", "tummy pain", "belly pain", "pain", "ache"]);
+      add(
+        "identity",
+        has(["my name is", "introduce myself", "confirm your name", "what is your name", "consent", "permission", "comfortable"]),
+      );
+      add(
+        "pain",
+        has([
+          "where is the pain",
+          "where did the pain start",
+          "where exactly does it hurt",
+          "site of the pain",
+          "location of the pain",
+          "when did the pain start",
+          "when did it begin",
+          "describe the pain",
+          "what does the pain feel like",
+          "character of the pain",
+          "does it radiate",
+          "does it move",
+          "does it spread",
+          "how severe",
+          "out of ten",
+          "pain score",
+        ]) ||
+          (painContext && has(["where", "site", "location", "when", "onset", "character", "radiat", "spread", "severity", "scale", "move", "how long"])),
+      );
+      add(
+        "associated",
+        has([
+          "nausea",
+          "vomit",
+          "bowel",
+          "stool",
+          "diarrh",
+          "constipat",
+          "urine",
+          "urination",
+          "passing urine",
+          "fever",
+          "appetite",
+          "loss of appetite",
+          "gastrointestinal symptoms",
+          "urinary symptoms",
+        ]),
+      );
+      add(
+        "red-flags",
+        has([
+          "bleeding",
+          "blood in your stool",
+          "pregnant",
+          "could you be pregnant",
+          "possibility of pregnancy",
+          "collapse",
+          "faint",
+          "getting worse",
+          "worsening",
+          "severe pain",
+          "red flag",
+        ]),
+      );
+      add(
+        "background",
+        has([
+          "medical history",
+          "past medical",
+          "previous illness",
+          "previous surgery",
+          "surgical history",
+          "operations",
+          "medical problems",
+          "medical conditions",
+          "medication",
+          "medicines",
+          "allerg",
+        ]),
+      );
+      add(
+        "examination",
+        has([
+          "examine your abdomen",
+          "abdominal examination",
+          "examine your tummy",
+          "palpate your abdomen",
+          "check your vital signs",
+          "blood pressure",
+          "urine dip",
+          "urine test",
+          "blood test",
+          "ultrasound",
+          "ct scan",
+          "imaging",
+          "urgent assessment",
+          "safety net",
+        ]),
+      );
+      break;
+    }
+    case "diabetes-counselling": {
+      add(
+        "opening",
+        has([
+          "my name is",
+          "introduce myself",
+          "what worries you",
+          "what concerns you",
+          "what are you worried about",
+          "how do you feel",
+          "what were you expecting",
+          "what matters most to you",
+          "is it okay if",
+          "consent",
+          "permission",
+        ]),
+      );
+      add(
+        "understanding",
+        has([
+          "what do you understand about diabetes",
+          "what does diabetes mean",
+          "what does the diagnosis mean",
+          "what have you been told",
+          "explain type 2 diabetes",
+          "high blood sugar",
+          "blood glucose level",
+          "do you have any questions about diabetes",
+        ]),
+      );
+      add(
+        "lifestyle",
+        has([
+          "diet",
+          "food",
+          "what do you eat",
+          "eating habits",
+          "exercise",
+          "physical activity",
+          "how active",
+          "weight",
+          "healthy goal",
+          "lifestyle change",
+          "takeaway",
+        ]),
+      );
+      add(
+        "medication",
+        has([
+          "metformin",
+          "diabetes medication",
+          "diabetes medicine",
+          "tablets",
+          "medications",
+          "medication",
+          "monitor blood glucose",
+          "check your blood sugar",
+          "glucose monitoring",
+          "hba1c",
+          "taking your medication",
+          "follow up",
+        ]),
+      );
+      add(
+        "safety",
+        has([
+          "hypoglyc",
+          "hyperglyc",
+          "low blood sugar",
+          "high blood sugar symptoms",
+          "thirst",
+          "passing urine",
+          "sick day",
+          "when should i seek help",
+          "warning signs",
+          "emergency symptoms",
+          "driving with diabetes",
+        ]),
+      );
+      add(
+        "review",
+        has([
+          "foot check",
+          "foot checks",
+          "feet check",
+          "feet last checked",
+          "feet checked",
+          "eye test",
+          "eye screening",
+          "eyes last checked",
+          "retinal screening",
+          "kidney check",
+          "kidney function",
+          "complication screening",
+          "annual review",
+          "diabetes review",
+          "blood pressure check",
+          "examine your feet",
+          "follow up review",
+        ]),
+      );
+      break;
+    }
+    case "antenatal-examination": {
+      add(
+        "consent",
+        has(["my name is", "introduce myself", "confirm your name", "consent", "permission", "chaperone", "comfortable", "is it okay if"]),
+      );
+      add(
+        "gestation",
+        has([
+          "how many weeks pregnant",
+          "how far along",
+          "gestation",
+          "last menstrual period",
+          "lmp",
+          "due date",
+          "when is your baby due",
+          "baby moving normally",
+          "fetal movements",
+          "vaginal bleeding",
+          "abdominal pain",
+          "pregnancy symptoms",
+        ]),
+      );
+      add(
+        "obstetric",
+        has([
+          "previous pregnancies",
+          "previous pregnancy",
+          "how many pregnancies",
+          "previous deliveries",
+          "previous birth",
+          "miscarriage",
+          "obstetric history",
+          "medical history",
+          "medical problems",
+          "medical conditions",
+          "diabetes in pregnancy",
+          "high blood pressure in pregnancy",
+          "medication",
+          "medicines",
+        ]),
+      );
+      add(
+        "danger-signs",
+        has([
+          "severe headache",
+          "headache",
+          "blurred vision",
+          "visual symptoms",
+          "vision changes",
+          "sudden swelling",
+          "reduced fetal movement",
+          "reduced baby movements",
+          "baby stopped moving",
+          "danger signs",
+          "urgent symptoms",
+        ]),
+      );
+      add(
+        "examination",
+        has([
+          "antenatal examination",
+          "examine your abdomen",
+          "abdominal examination",
+          "check your blood pressure",
+          "urine test",
+          "urinalysis",
+          "fundal height",
+          "fetal lie",
+          "presentation",
+          "listen to the fetal heart",
+          "listen to baby's heartbeat",
+          "check the baby's heartbeat",
+          "palpate your abdomen",
+        ]),
+      );
+      add(
+        "plan",
+        has([
+          "summarize the findings",
+          "summarise the findings",
+          "follow up",
+          "next appointment",
+          "iron supplement",
+          "supplements",
+          "folic acid",
+          "vaccination",
+          "vaccine",
+          "when should i return",
+          "when to seek help",
+          "tests during pregnancy",
+          "plan for your pregnancy",
+        ]),
+      );
+      break;
+    }
+  }
+  return matched;
+}
+
+function findChestPainChecklistMatches(normalized: string): string[] {
+  const matches: string[] = [];
+  const has = (keys: string[]) =>
+    keys.some((key) => clinicalKeyMatches(normalized, normalizeClinicalText(key)));
+  const hasPainContext = has([
+    "pain",
+    "ache",
+    "discomfort",
+    "tightness",
+    "pressure",
+    "chest",
+    "episode",
+    "attack",
+  ]);
+
+  if (
+    has([
+      "introduce myself",
+      "my name is",
+      "what is your name",
+      "may i have your name",
+      "confirm your name",
+      "who am i speaking to",
+      "consent",
+      "permission",
+      "is it okay if i",
+      "is it alright if i",
+      "are you comfortable",
+    ])
+  ) {
+    matches.push("identity");
+  }
+
+  if (
+    has([
+      "when did it start",
+      "when did it begin",
+      "when did this start",
+      "when did this begin",
+      "what time did it start",
+      "onset",
+      "started",
+      "began",
+      "how long does it last",
+      "how long has it lasted",
+      "duration",
+      "how often",
+      "frequency",
+      "timing",
+      "where is the pain",
+      "where exactly does it hurt",
+      "where is it located",
+      "site of the pain",
+      "location of the pain",
+      "where is the discomfort",
+      "where is it",
+    ]) ||
+    (hasPainContext && has(["when", "where", "site", "location", "how long", "last"]))
+  ) {
+    matches.push("onset");
+  }
+
+  if (
+    has([
+      "describe the pain",
+      "what does the pain feel like",
+      "what is the pain like",
+      "character of the pain",
+      "nature of the pain",
+      "quality of the pain",
+      "crushing",
+      "stabbing",
+      "burning",
+      "tightness",
+      "tight chest",
+      "how severe",
+      "how bad",
+      "rate the pain",
+      "pain score",
+      "out of ten",
+      "severity",
+      "does it radiate",
+      "does it spread",
+      "where does it travel",
+      "does it go to",
+      "go to my arm",
+      "go to your arm",
+      "go to the jaw",
+      "move into the arm",
+      "what makes it worse",
+      "what makes it better",
+      "aggravating",
+      "relieving",
+      "provoked",
+      "eased by",
+    ]) ||
+    (hasPainContext && has(["describe", "character", "nature", "quality", "severity", "scale", "radiat", "spread", "travel", "worse", "better"]))
+  ) {
+    matches.push("character");
+  }
+
+  if (
+    has([
+      "short of breath",
+      "breathless",
+      "breathlessness",
+      "sweat",
+      "sweating",
+      "diaphoresis",
+      "nausea",
+      "vomit",
+      "dizziness",
+      "palpitation",
+      "faint",
+      "syncope",
+    ]) ||
+    (hasPainContext && has(["other symptoms", "associated symptoms", "anything else"]))
+  ) {
+    matches.push("associated");
+  }
+
+  if (
+    has([
+      "smoke",
+      "smoking",
+      "tobacco",
+      "cigarette",
+      "diabetes",
+      "hypertension",
+      "high blood pressure",
+      "cholesterol",
+      "family history",
+      "heart disease",
+      "cardiovascular risk",
+      "previous heart attack",
+      "previous stroke",
+    ])
+  ) {
+    matches.push("risk");
+  }
+
+  const hasSpecificPlanSignal = has([
+    "ecg",
+    "electrocardiogram",
+    "12 lead",
+    "heart tracing",
+    "examine your chest",
+    "examine the chest",
+    "chest examination",
+    "chest exam",
+    "auscultate",
+    "vital signs",
+    "observations",
+    "investigation",
+    "investigations",
+    "blood test",
+  ]);
+  const hasClinicalPlanContext =
+    hasPainContext &&
+    has(["what will you do next", "next step", "next steps", "safety net", "urgent", "emergency", "plan", "summary"]);
+  if (hasSpecificPlanSignal || hasClinicalPlanContext) {
+    matches.push("plan");
+  }
+
+  return matches;
 }
 
 function findBestReplyRule(
@@ -444,36 +1095,26 @@ function normalizeClinicalText(text: string): string {
 }
 
 function clinicalKeyMatches(text: string, key: string): boolean {
-  if (key.includes(" ")) return text.includes(key);
   const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (key.includes(" ")) {
+    return new RegExp(`(?:^|\\s)${escapedKey}(?=\\s|$)`).test(text);
+  }
   return new RegExp(`(?:^|\\s)${escapedKey}[a-z0-9]*(?=\\s|$)`).test(text);
 }
 
-function buildScoreBreakdown(session: PracticeSessionState, learnerText: string) {
-  const covered = session.station.checklist;
-  const historyItems = covered.filter((item) => item.category === "history");
-  const historyCovered = historyItems.filter((item) =>
-    session.coveredChecklistIds.has(item.id),
-  ).length;
-  const communicationScore = keywordScore(learnerText, [
-    ["introduce", "name", "role"],
-    ["consent", "permission", "comfortable"],
-    ["concern", "ideas", "expect", "understand"],
-    ["thank", "summar", "open question"],
-  ]);
-  const reasoningScore = keywordScore(learnerText, [
-    ["diagnos", "differential", "likely", "cause"],
-    ["red flag", "risk", "urgent", "emergency"],
-    ["investigat", "test", "ecg", "blood"],
-    ["plan", "safety net", "follow", "refer"],
-  ]);
-  const examinationScore = keywordScore(learnerText, [
-    ["examin", "assess"],
-    ["vital", "blood pressure", "pulse", "temperature"],
-    ["inspect", "palpat", "percuss", "auscultat"],
-    ["technique", "chaperone", "explain before"],
-  ]);
-
+function buildScoreBreakdown(session: PracticeSessionState) {
+  const scoreFor = (category: ScoreCategory) => {
+    const items = session.station.checklist.filter((item) => item.category === category);
+    if (items.length === 0) return 0;
+    const completed = items.filter((item) =>
+      session.coveredChecklistIds.has(item.id),
+    ).length;
+    return Math.round((completed / items.length) * 25);
+  };
+  const communicationScore = scoreFor("communication");
+  const historyScore = scoreFor("history");
+  const reasoningScore = scoreFor("reasoning");
+  const examinationScore = scoreFor("examination");
   return [
     {
       category: "communication" as const,
@@ -485,12 +1126,10 @@ function buildScoreBreakdown(session: PracticeSessionState, learnerText: string)
     {
       category: "history" as const,
       label: "History taking",
-      score: historyItems.length
-        ? Math.round((historyCovered / historyItems.length) * 25)
-        : 0,
+      score: historyScore,
       maxScore: 25,
       comment:
-        historyCovered === historyItems.length
+        historyScore === 25
           ? "You explored the main history domains."
           : "Cover the core symptom, background, and context questions before moving on.",
     },
@@ -509,13 +1148,6 @@ function buildScoreBreakdown(session: PracticeSessionState, learnerText: string)
       comment: examinationComment(examinationScore),
     },
   ];
-}
-
-function keywordScore(text: string, groups: string[][]): number {
-  const matchedGroups = groups.filter((group) =>
-    group.some((keyword) => text.includes(keyword)),
-  ).length;
-  return Math.round((matchedGroups / groups.length) * 25);
 }
 
 function communicationComment(score: number): string {

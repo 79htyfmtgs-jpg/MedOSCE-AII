@@ -457,7 +457,16 @@ function Practice() {
       { id: session.id, data: { content } },
       {
         onSuccess: (response) => {
-          setMessages((current) => [...current, response.message]);
+          const updatedMessages = [...messages, optimistic, response.message];
+          const updatedSession: PracticeSession = {
+            ...session,
+            messages: updatedMessages,
+            coveredChecklistIds: response.coveredChecklistIds,
+            aiMode: response.aiMode,
+          };
+          window.localStorage.setItem(`medosce-session-${session.id}`, JSON.stringify(updatedSession));
+          setSession(updatedSession);
+          setMessages(updatedMessages);
           setCoveredIds(response.coveredChecklistIds);
           setAiMode(response.aiMode);
           if (response.aiMode === 'practice') setErrorMessage('');
@@ -624,6 +633,8 @@ function Results() {
   }
 
   const covered = result.feedback.filter((item) => item.status === 'covered').length;
+  const completedItems = result.feedback.filter((item) => item.status === 'covered');
+  const missedItems = result.feedback.filter((item) => item.status === 'missed');
   const scoreBreakdown = result.scoreBreakdown ?? [];
   const score = Math.max(0, Math.min(100, result.score));
   return (
@@ -648,6 +659,49 @@ function Results() {
             <div className="flex items-center gap-2 text-[hsl(var(--accent))]"><Sparkles size={17} /><span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em]">Overall reflection</span></div>
             <p className="mt-4 max-w-3xl font-serif text-2xl font-medium leading-[1.25] tracking-[-0.02em] text-[hsl(var(--foreground))]">“{result.summary}”</p>
             <div className="mt-6 flex items-start gap-3 rounded-xl bg-[hsl(var(--secondary)/.52)] p-4"><UserRound className="mt-0.5 shrink-0 text-[hsl(var(--primary))]" size={17} /><div><p className="text-xs font-semibold uppercase tracking-[0.12em] text-[hsl(var(--primary))]">Examiner note</p><p className="mt-1 text-sm leading-6 text-[hsl(var(--foreground)/.72)]">{result.examinerNote}</p></div></div>
+          </section>
+
+          <section className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-7" data-testid="card-results-checklist-summary">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[hsl(var(--accent))]">Checklist outcome</p>
+                <h2 className="mt-2 font-serif text-2xl font-semibold tracking-[-0.03em]">Completed and missed domains</h2>
+              </div>
+              <span className="font-mono text-sm font-semibold text-[hsl(var(--accent))]">{covered}/{result.feedback.length}</span>
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-[hsl(var(--accent)/.2)] bg-[hsl(var(--accent)/.06)] p-4" data-testid="results-completed-items">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[hsl(var(--accent))]">Completed</p>
+                {completedItems.length > 0 ? (
+                  <ul className="mt-3 space-y-2 text-sm leading-5">
+                    {completedItems.map((item) => <li key={item.checklistId} className="flex gap-2"><CheckCircle2 className="mt-0.5 shrink-0 text-[hsl(var(--accent))]" size={15} />{item.label}</li>)}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm leading-5 text-[hsl(var(--muted-foreground))]">No checklist domains were covered yet.</p>
+                )}
+              </div>
+              <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background)/.5)] p-4" data-testid="results-missed-items">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[hsl(var(--muted-foreground))]">Missed</p>
+                {missedItems.length > 0 ? (
+                  <ul className="mt-3 space-y-2 text-sm leading-5 text-[hsl(var(--muted-foreground))]">
+                    {missedItems.map((item) => <li key={item.checklistId} className="flex gap-2"><Info className="mt-0.5 shrink-0" size={15} />{item.label}</li>)}
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm leading-5 text-[hsl(var(--muted-foreground))]">All checklist domains were covered.</p>
+                )}
+              </div>
+            </div>
+            <div className="mt-4 flex items-start gap-3 rounded-xl bg-[hsl(var(--secondary)/.52)] p-4" data-testid="results-improvement-suggestions">
+              <Lightbulb className="mt-0.5 shrink-0 text-[hsl(var(--accent))]" size={17} />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[hsl(var(--primary))]">Improvement suggestions</p>
+                <p className="mt-1 text-sm leading-6 text-[hsl(var(--foreground)/.72)]">
+                  {missedItems.length > 0
+                    ? missedItems.map((item) => item.coaching).join(' ')
+                    : 'Keep the same systematic structure, and reflect the patient’s answers back before moving on.'}
+                </p>
+              </div>
+            </div>
           </section>
 
           <section className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 md:p-7" data-testid="card-results-breakdown">
