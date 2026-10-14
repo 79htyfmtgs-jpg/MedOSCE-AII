@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/medosce-film/"
+title = "MedOSCE by Stallions MedNexus — Project Film"
+description = "A short animated film introducing MedOSCE by Stallions MedNexus, its six OSCE stations, conversational practice, and checklist-based scoring."
+version = "1.0.0"
+id = "artifacts/medosce-film"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/medosce-film/" ]
+localPort = 25317
+
+[services.development]
+run = "pnpm --filter @workspace/medosce-film run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/medosce-film", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/medosce-film/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25317"
+BASE_PATH = "/medosce-film/"
