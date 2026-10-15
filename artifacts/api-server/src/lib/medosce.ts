@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { buildStationLibrary } from "./station-library";
+import { stationChecklistIntents } from "./station-intents";
 
 type ScoreCategory = "communication" | "history" | "reasoning" | "examination";
 
@@ -273,12 +275,306 @@ const stations: Station[] = [
     ],
     fallbackReply: "Everything has felt mostly normal. Could you ask me about my pregnancy dates or the baby's movements?",
   },
+  {
+    id: "copd-exacerbation",
+    subject: "Internal Medicine",
+    title: "Acute COPD exacerbation",
+    shortTitle: "COPD flare",
+    icon: "wind",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A 68-year-old with COPD reports several days of worsening breathlessness and increased sputum. Assess severity and explain the next steps.",
+    patientOpening: "I have been more breathless and coughing up more phlegm for the last few days.",
+    checklist: [
+      check("opening", "Introduces self, confirms identity, and gains consent", "Name, role, consent, and the patient's main concern", "communication", ["introduce", "consent"]),
+      check("course", "Characterizes the respiratory symptom change", "Onset, breathlessness, cough, sputum volume, and colour", "history", ["breathlessness", "sputum"]),
+      check("associated", "Screens for associated symptoms and possible triggers", "Fever, chest pain, haemoptysis, infection, and exposures", "history", ["fever", "chest pain"]),
+      check("severity", "Assesses severity, prior exacerbations, and baseline support", "Speech, oxygen use, admissions, and previous severe episodes", "reasoning", ["oxygen", "admission"]),
+      check("examination", "Explains focused respiratory examination", "Observations, oxygen saturation, work of breathing, and chest exam", "examination", ["examination", "oxygen saturation"]),
+      check("investigations", "Explains appropriate investigations and escalation", "Blood gas, chest imaging, ECG, and severity-guided tests", "examination", ["blood gas", "chest x-ray"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "what worries you", "consent"], text: "Thank you for asking. I am worried because I am much more short of breath than usual." },
+      { keys: ["how many days", "how long", "when did it start", "breathlessness", "short of breath", "cough", "sputum", "phlegm"], text: "It has been getting worse over three days. I am coughing more and bringing up thicker yellow phlegm." },
+      { keys: ["fever", "chest pain", "blood in your sputum", "coughing blood", "infection"], text: "I felt a little feverish yesterday. I have no chest pain and have not coughed up blood." },
+      { keys: ["oxygen", "previous flare", "previous exacerbation", "admission", "hospital", "intensive care"], text: "I use inhalers at home. I was admitted once last year, but I do not use home oxygen." },
+      { keys: ["examine your chest", "listen to your lungs", "respiratory examination", "oxygen saturation", "check your breathing"], text: "Yes, you can examine my breathing and listen to my chest. Please explain what you are checking." },
+      { keys: ["blood gas", "chest x ray", "chest x-ray", "ecg", "blood tests", "investigations"], text: "I understand you may check my oxygen and do tests such as a blood gas or chest X-ray if needed." },
+    ],
+    fallbackReply: "I am not sure. Could you ask me about my breathing, cough, or phlegm?",
+  },
+  {
+    id: "acute-kidney-injury",
+    subject: "Internal Medicine",
+    title: "Acute kidney injury assessment",
+    shortTitle: "Acute kidney injury",
+    icon: "activity",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A 73-year-old reports reduced urine output after several days of vomiting and poor intake. Explore the cause and urgent risks.",
+    patientOpening: "I have hardly passed any urine since I became unwell with vomiting.",
+    checklist: [
+      check("opening", "Introduces self and establishes the patient's main concern", "Name, role, consent, and agenda", "communication", ["introduce", "consent"]),
+      check("urine-course", "Characterizes urine output and fluid-loss history", "Urine amount, timing, vomiting, diarrhea, and intake", "history", ["urine output", "vomiting"]),
+      check("context", "Reviews kidney history, medicines, and recent illness", "Kidney disease, NSAIDs, prescribed medicines, and contrast exposure", "history", ["kidney history", "medication"]),
+      check("red-flags", "Screens for urgent complications", "Confusion, breathlessness, swelling, inability to pass urine", "reasoning", ["confusion", "swelling"]),
+      check("examination", "Explains focused examination", "Observations, hydration, volume status, and fluid overload", "examination", ["hydration", "volume status"]),
+      check("investigations", "Explains renal investigations and escalation", "Renal blood tests, electrolytes, urine tests, and imaging when indicated", "examination", ["creatinine", "urinalysis"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "consent", "what concerns you"], text: "Thank you. I am worried because I am barely passing urine." },
+      { keys: ["urine output", "how much urine", "passing urine", "vomiting", "diarrhea", "diarrhoea", "fluid intake"], text: "I have passed only a small amount since yesterday. I have vomited several times and have not managed to drink much." },
+      { keys: ["kidney history", "kidney disease", "medication", "medicines", "nsaids", "pain tablets", "contrast"], text: "I have not had kidney problems before. I take blood-pressure tablets and used ibuprofen for my back this week." },
+      { keys: ["confusion", "breathless", "swelling", "chest pain", "unable to pass urine"], text: "I feel weak and a little light-headed, but I am not confused or short of breath and my ankles are not swollen." },
+      { keys: ["examine", "hydration", "volume status", "blood pressure", "fluid status"], text: "Of course. You can check my blood pressure and whether I seem dehydrated or have any swelling." },
+      { keys: ["creatinine", "electrolyte", "renal blood", "urinalysis", "urine test", "ultrasound", "investigation"], text: "I understand you may check my kidney blood tests and urine, and arrange a scan if there is a reason." },
+    ],
+    fallbackReply: "Could you ask me how much urine I have passed or what medicines I take?",
+  },
+  {
+    id: "acute-ischaemic-stroke",
+    subject: "Internal Medicine",
+    title: "Acute stroke assessment",
+    shortTitle: "Acute stroke",
+    icon: "brain",
+    durationMinutes: 8,
+    level: "Advanced",
+    brief:
+      "A 71-year-old developed sudden right-arm weakness and difficulty speaking. Establish timing and describe urgent assessment.",
+    patientOpening: "My right arm suddenly became weak and I could not get my words out properly.",
+    checklist: [
+      check("opening", "Introduces self and communicates clearly with patient and witness", "Identity, consent, and concise explanation", "communication", ["introduce", "consent"]),
+      check("symptom-onset", "Establishes onset, last-known-well, and neurological symptoms", "Exact time, weakness, speech, vision, and progression", "history", ["last known well", "speech"]),
+      check("risk-history", "Reviews relevant history and medicines", "Anticoagulants, atrial fibrillation, vascular risks, and prior stroke", "history", ["blood thinner", "atrial fibrillation"]),
+      check("red-flags", "Recognizes urgent stroke features and immediate priorities", "Airway, swallowing, consciousness, headache, and rapid escalation", "reasoning", ["swallowing", "stroke team"]),
+      check("examination", "Explains immediate focused examination", "ABC, observations, glucose, and neurological assessment", "examination", ["neurological examination", "glucose"]),
+      check("imaging", "Explains urgent imaging and stroke-pathway investigations", "Urgent brain imaging and local stroke-team pathway", "examination", ["ct scan", "brain imaging"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "consent"], text: "I am glad you are here. This started suddenly and has frightened me." },
+      { keys: ["last known well", "when did it start", "when were you last normal", "weak", "speech", "face", "vision"], text: "It began at about 9 this morning. My right arm felt weak and my speech became slurred." },
+      { keys: ["blood thinner", "warfarin", "anticoagulant", "atrial fibrillation", "previous stroke", "blood pressure"], text: "I have atrial fibrillation and take apixaban. I had a mini-stroke several years ago." },
+      { keys: ["swallow", "headache", "conscious", "stroke team", "urgent"], text: "I have a mild headache. I have not tried to eat or drink since this began." },
+      { keys: ["neurological examination", "examine", "check my strength", "glucose", "observations"], text: "Yes. Please check my strength and speech and tell me what you are doing." },
+      { keys: ["ct scan", "brain imaging", "scan of my head", "stroke pathway", "investigation"], text: "I understand you need to arrange urgent brain imaging and have the stroke team assess me." },
+    ],
+    fallbackReply: "I am having trouble explaining it. Could you ask when the weakness started?",
+  },
+  {
+    id: "iron-deficiency-anaemia",
+    subject: "Internal Medicine",
+    title: "Iron-deficiency anaemia history",
+    shortTitle: "Anaemia",
+    icon: "activity",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A 46-year-old reports months of fatigue and reduced exercise tolerance. Explore symptoms and possible sources of iron loss.",
+    patientOpening: "I have been unusually tired and out of breath when I climb the stairs.",
+    checklist: [
+      check("opening", "Introduces self and explores the patient's concern", "Name, role, consent, and impact on daily life", "communication", ["introduce", "consent"]),
+      check("symptoms", "Characterizes fatigue and anaemia-related symptoms", "Duration, breathlessness, palpitations, dizziness, and function", "history", ["fatigue", "breathlessness"]),
+      check("blood-loss", "Asks about possible blood loss and relevant background", "Menstrual, gastrointestinal, dietary, and medicine history", "history", ["blood loss", "black stool"]),
+      check("red-flags", "Screens for severe symptoms and alarm features", "Syncope, chest pain, weight loss, and ongoing bleeding", "reasoning", ["syncope", "weight loss"]),
+      check("examination", "Explains focused examination", "Observations, pallor, pulse, and symptom-directed examination", "examination", ["pallor", "examination"]),
+      check("investigations", "Explains blood tests and cause-directed investigation", "Full blood count, iron studies, and further tests as indicated", "examination", ["full blood count", "ferritin"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "what worries you", "consent"], text: "I am worried that the tiredness is getting worse and is affecting my work." },
+      { keys: ["fatigue", "tired", "breathless", "short of breath", "palpitation", "dizzy"], text: "I have felt tired for several months and get breathless on stairs. I sometimes feel light-headed." },
+      { keys: ["blood loss", "period", "menstrual", "black stool", "blood in stool", "diet", "pain tablets"], text: "My periods have been heavier recently. I have not noticed black stool, and I sometimes take anti-inflammatory tablets." },
+      { keys: ["syncope", "faint", "chest pain", "weight loss", "ongoing bleeding"], text: "I have not fainted or had chest pain. My weight has been stable and I am not bleeding now." },
+      { keys: ["pallor", "examine", "check my pulse", "blood pressure"], text: "Yes, you can check my pulse and look for signs of anaemia." },
+      { keys: ["full blood count", "ferritin", "iron studies", "blood test", "coeliac", "investigation"], text: "I understand you may check my blood count and iron levels and look for the cause." },
+    ],
+    fallbackReply: "Could you ask me about my tiredness, periods, or bowel symptoms?",
+  },
+  {
+    id: "postoperative-wound-infection",
+    subject: "Surgery",
+    title: "Postoperative wound review",
+    shortTitle: "Wound infection",
+    icon: "stethoscope",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A patient several days after abdominal surgery reports an increasingly painful, red wound. Assess for local and systemic infection.",
+    patientOpening: "The cut from my operation is getting redder and more painful.",
+    checklist: [
+      check("opening", "Introduces self and gains consent for a sensitive wound review", "Name, role, consent, privacy, and concern", "communication", ["introduce", "consent"]),
+      check("wound-course", "Characterizes wound symptoms and timing", "Operation date, pain, redness, swelling, discharge, and progression", "history", ["redness", "discharge"]),
+      check("surgical-history", "Reviews operative and infection-risk context", "Operation, diabetes, medicines, allergies, and prior antibiotics", "history", ["operation", "antibiotic"]),
+      check("sepsis-risk", "Screens for systemic illness and wound complications", "Fever, rigors, confusion, wound opening, and worsening pain", "reasoning", ["fever", "confusion"]),
+      check("examination", "Explains focused wound and vital-sign examination", "Observations, wound inspection, and surrounding tissue", "examination", ["examine the wound", "temperature"]),
+      check("investigations", "Explains appropriate sampling and investigations", "Blood tests, wound sample, and imaging when indicated", "examination", ["wound swab", "blood tests"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "consent"], text: "Thank you. I am concerned because the wound looks worse today." },
+      { keys: ["redness", "redder", "discharge", "swelling", "pain", "operation"], text: "I had the operation five days ago. The area has become more red and sore since yesterday, with a little cloudy fluid." },
+      { keys: ["diabetes", "medication", "medicines", "allergies", "antibiotic", "surgery"], text: "I have type 2 diabetes. I take metformin and have not started any antibiotics for the wound." },
+      { keys: ["fever", "rigors", "confusion", "wound opening", "feeling unwell"], text: "I felt feverish last night but have not been confused. The wound has not opened." },
+      { keys: ["examine the wound", "inspect the wound", "temperature", "vital signs", "observations"], text: "Yes, you can check my temperature and look at the wound. Please keep me covered as much as possible." },
+      { keys: ["wound swab", "blood tests", "culture", "imaging", "investigation"], text: "I understand you may take a sample or blood tests if the examination suggests it is needed." },
+    ],
+    fallbackReply: "Could you ask me when the redness began or whether I have felt feverish?",
+  },
+  {
+    id: "breast-lump-assessment",
+    subject: "Surgery",
+    title: "New breast lump assessment",
+    shortTitle: "Breast lump",
+    icon: "stethoscope",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A 39-year-old has noticed a new painless breast lump and is worried about cancer. Take a focused history and explain assessment.",
+    patientOpening: "I found a lump in my breast last week and I am frightened it might be cancer.",
+    checklist: [
+      check("opening", "Responds empathetically and obtains consent", "Acknowledge concern, introduce self, and agree an agenda", "communication", ["introduce", "consent"]),
+      check("lump-history", "Characterizes the lump", "Site, duration, change, pain, and relation to cycle", "history", ["lump", "how long"]),
+      check("associated", "Asks about associated breast symptoms", "Nipple discharge, skin change, inversion, and axillary lump", "history", ["nipple discharge", "skin change"]),
+      check("risk-history", "Reviews relevant personal and family history", "Prior breast disease, family history, medicines, and reproductive context", "reasoning", ["family history", "breast cancer"]),
+      check("examination", "Explains a respectful breast and regional-node examination", "Consent, chaperone, breast, and axilla", "examination", ["chaperone", "examine both breasts"]),
+      check("triple-assessment", "Explains imaging, tissue sampling, and timely referral", "Clinical assessment, imaging, and biopsy when indicated", "examination", ["ultrasound", "mammogram"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "consent", "what worries you"], text: "I am frightened it could be cancer. Thank you for taking the time to explain things." },
+      { keys: ["how long", "when did you find", "where is the lump", "has it changed", "painful"], text: "I noticed it about a week ago in the upper outer part of my left breast. It does not hurt." },
+      { keys: ["nipple discharge", "skin change", "dimple", "nipple inversion", "armpit lump"], text: "I have not noticed discharge or a skin change, and I have not felt a lump in my armpit." },
+      { keys: ["family history", "breast cancer", "previous breast", "medication", "period"], text: "I have never had a breast problem before. My aunt had breast cancer in her sixties." },
+      { keys: ["chaperone", "examine both breasts", "examine your breast", "examine your breasts", "axilla"], text: "I would like a chaperone, please. I am happy for you to examine me if you explain each step." },
+      { keys: ["ultrasound", "mammogram", "biopsy", "triple assessment", "imaging"], text: "I understand you may arrange imaging and perhaps a sample of the lump to find out what it is." },
+    ],
+    fallbackReply: "Could you ask me when I noticed the lump or if I have had other breast changes?",
+  },
+  {
+    id: "febrile-child",
+    subject: "Pediatrics",
+    title: "Fever in a young child",
+    shortTitle: "Febrile child",
+    icon: "baby",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A caregiver brings a 2-year-old with fever and reduced appetite. Assess hydration, source, and serious-illness features.",
+    patientOpening: "My two-year-old has had a fever since yesterday and is not eating much.",
+    checklist: [
+      check("opening", "Introduces self and includes caregiver and child", "Names, consent, and caregiver concern", "communication", ["introduce", "consent"]),
+      check("fever-history", "Characterizes fever and possible source", "Onset, measured temperature, cough, rash, pain, and duration", "history", ["fever", "temperature"]),
+      check("intake", "Assesses hydration and activity", "Fluids, urine, feeding, alertness, and vomiting", "history", ["wet nappies", "urine output"]),
+      check("red-flags", "Screens for serious-illness warning signs", "Non-blanching rash, breathing difficulty, seizure, and reduced responsiveness", "reasoning", ["non-blanching rash", "breathing difficulty"]),
+      check("examination", "Explains age-appropriate examination", "Observations, perfusion, hydration, breathing, and responsiveness", "examination", ["examine", "capillary refill"]),
+      check("investigations", "Explains selective age- and severity-appropriate tests", "Tests guided by appearance, age, and suspected source", "examination", ["urine test", "blood test"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "consent"], text: "I am Sam's parent. I am worried because the fever is higher today." },
+      { keys: ["when did the fever", "how high", "temperature", "cough", "rash", "pain"], text: "The fever started yesterday. There is a runny nose, but I have not seen a rash or breathing problem." },
+      { keys: ["wet nappies", "urine output", "fluids", "drinking", "feeding", "vomiting"], text: "They are drinking less than usual and have had fewer wet nappies, but they are still taking small sips." },
+      { keys: ["non-blanching rash", "breathing difficulty", "seizure", "difficult to wake", "responsive"], text: "There has been no seizure or unusual rash. They are quieter but wake when I speak to them." },
+      { keys: ["examine", "capillary refill", "hydration", "breathing", "observations"], text: "Yes, you can check their breathing, temperature, and hydration. I will stay with them." },
+      { keys: ["urine test", "blood test", "investigation", "tests"], text: "I understand you will decide on tests after checking how unwell they are." },
+    ],
+    fallbackReply: "Could you ask about the fever, drinking, or how alert my child has been?",
+  },
+  {
+    id: "bronchiolitis",
+    subject: "Pediatrics",
+    title: "Infant bronchiolitis assessment",
+    shortTitle: "Bronchiolitis",
+    icon: "wind",
+    durationMinutes: 8,
+    level: "Intermediate",
+    brief:
+      "A caregiver reports cough and noisy breathing in a 5-month-old. Assess respiratory effort, feeding, hydration, and risk.",
+    patientOpening: "My baby has had a cold and is coughing and breathing noisily.",
+    checklist: [
+      check("opening", "Introduces self and supports the caregiver", "Identity, consent, and caregiver concern", "communication", ["introduce", "consent"]),
+      check("respiratory-history", "Characterizes the respiratory illness", "Coryza, cough, breathing difficulty, onset, and progression", "history", ["cough", "breathing"]),
+      check("feeding", "Assesses feeding and hydration", "Intake, wet nappies, tiring, and vomiting", "history", ["feeding", "wet nappies"]),
+      check("risk", "Reviews risk factors and acute danger signs", "Prematurity, chronic disease, apnea, cyanosis, and poor feeding", "reasoning", ["premature", "apnea"]),
+      check("examination", "Explains focused respiratory and hydration assessment", "Work of breathing, oxygen saturation, hydration, and observations", "examination", ["oxygen saturation", "work of breathing"]),
+      check("investigations", "Explains selective investigation and escalation", "Clinical diagnosis, selective tests, and supportive review", "examination", ["clinical diagnosis", "investigation"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "consent"], text: "I am the baby's parent. I am worried about the noisy breathing." },
+      { keys: ["cough", "breathing", "wheeze", "cold", "when did"], text: "The cold started four days ago. The cough and breathing have become worse since last night." },
+      { keys: ["feeding", "wet nappies", "drinking", "vomiting", "intake"], text: "The baby is taking about half the usual feeds and has had fewer wet nappies today." },
+      { keys: ["premature", "apnea", "blue", "cyanosis", "stopped breathing", "chronic disease"], text: "The baby was born at term and has no long-term illness. I have not seen a pause in breathing or blue lips." },
+      { keys: ["oxygen saturation", "work of breathing", "examine", "listen to the chest", "observations"], text: "Yes, please check the baby's breathing and oxygen. I will hold them if that helps." },
+      { keys: ["clinical diagnosis", "chest x ray", "blood test", "investigation", "tests"], text: "I understand this is often diagnosed by examination and that tests are only needed in some cases." },
+    ],
+    fallbackReply: "Could you ask about the baby's breathing, feeds, or wet nappies?",
+  },
+  {
+    id: "early-pregnancy-bleeding",
+    subject: "Obstetrics and Gynecology",
+    title: "Early-pregnancy bleeding",
+    shortTitle: "Early pregnancy",
+    icon: "baby",
+    durationMinutes: 8,
+    level: "Advanced",
+    brief:
+      "A patient with a positive pregnancy test has vaginal bleeding and one-sided lower-abdominal pain. Assess for urgent complications.",
+    patientOpening: "I had a positive pregnancy test and now I have bleeding and pain on one side.",
+    checklist: [
+      check("opening", "Introduces self, offers privacy, and gains consent", "Respectful communication and permission", "communication", ["introduce", "consent"]),
+      check("bleeding-history", "Characterizes bleeding, gestation, and pain", "Amount, onset, last menstrual period, and pain", "history", ["bleeding", "last menstrual period"]),
+      check("pregnancy-history", "Reviews pregnancy and ectopic risk history", "Prior pregnancies, ectopic pregnancy, fertility treatment, and contraception", "history", ["previous pregnancy", "ectopic"]),
+      check("red-flags", "Screens for haemodynamic compromise and ectopic warning signs", "Collapse, shoulder-tip pain, severe pain, and dizziness", "reasoning", ["collapse", "shoulder tip"]),
+      check("examination", "Explains urgent focused examination", "Observations, abdominal assessment, and chaperoned examination if indicated", "examination", ["abdominal examination", "chaperone"]),
+      check("investigations", "Explains pregnancy-related investigations", "Pregnancy testing, blood group, serial hCG, and ultrasound as indicated", "examination", ["hcg", "ultrasound"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "consent", "privacy"], text: "Thank you. I am frightened because I thought the pregnancy was going well." },
+      { keys: ["bleeding", "how much blood", "last menstrual period", "when was your last period", "pain"], text: "My last period was about six weeks ago. The bleeding is light, but the pain is on the right side." },
+      { keys: ["previous pregnancy", "ectopic", "fertility treatment", "contraception", "miscarriage"], text: "This is my second pregnancy. I have never had an ectopic pregnancy or fertility treatment." },
+      { keys: ["collapse", "shoulder tip", "dizzy", "faint", "severe pain"], text: "I feel a little dizzy when I stand, but I have not fainted or had shoulder pain." },
+      { keys: ["abdominal examination", "examine", "chaperone", "observations"], text: "You can check my observations and examine my abdomen. I would like a chaperone for any intimate examination." },
+      { keys: ["hcg", "ultrasound", "blood group", "pregnancy test", "investigation"], text: "I understand you may check my pregnancy hormone levels and arrange an ultrasound." },
+    ],
+    fallbackReply: "Could you ask me how much bleeding there is or whether I feel faint?",
+  },
+  {
+    id: "anaphylaxis",
+    subject: "Emergency Medicine",
+    title: "Anaphylaxis recognition and response",
+    shortTitle: "Anaphylaxis",
+    icon: "heart-pulse",
+    durationMinutes: 8,
+    level: "Advanced",
+    brief:
+      "A 26-year-old develops hives, lip swelling, wheeze, and dizziness after eating. Prioritize recognition and emergency escalation.",
+    patientOpening: "My lips are swelling and I am finding it hard to breathe after eating.",
+    checklist: [
+      check("opening", "Communicates calmly and calls for immediate help", "Clear explanation and team coordination", "communication", ["introduce", "call for help"]),
+      check("exposure", "Establishes likely trigger and timing", "Food, medicine, sting, exposure, and onset", "history", ["what did you eat", "trigger"]),
+      check("symptoms", "Recognizes rapidly developing multisystem symptoms", "Airway swelling, wheeze, rash, dizziness, and gastrointestinal symptoms", "history", ["lip swelling", "wheeze"]),
+      check("risk", "Recognizes anaphylaxis and need for immediate emergency escalation", "Known allergy, prior reaction, airway symptoms, and emergency response", "reasoning", ["allergy", "previous reaction"]),
+      check("examination", "Explains immediate ABC assessment", "Airway, breathing, circulation, observations, and monitoring", "examination", ["abc assessment", "airway"]),
+      check("investigations", "Explains tests must not delay protocol-led emergency care", "No investigation should delay immediate local-protocol care", "examination", ["local protocol", "do not delay"]),
+    ],
+    replyRules: [
+      { keys: ["my name is", "introduce myself", "call for help"], text: "I am scared. My lips feel swollen and I am struggling to breathe." },
+      { keys: ["what did you eat", "what were you exposed", "trigger", "when did it start"], text: "I ate a dessert with nuts about fifteen minutes ago, and the symptoms came on quickly." },
+      { keys: ["lip swelling", "wheeze", "rash", "dizzy", "vomit", "breathing"], text: "I have itchy raised patches, swollen lips, wheezing, and feel light-headed." },
+      { keys: ["allergy", "previous reaction", "epipen", "asthma", "medication"], text: "I have a nut allergy and had a milder reaction once before. I also have asthma." },
+      { keys: ["abc assessment", "airway", "examine", "observations", "oxygen"], text: "Please do what you need to check my airway and breathing. I feel faint." },
+      { keys: ["local protocol", "do not delay", "investigation", "tryptase", "treatment"], text: "I understand you need to act immediately and not wait for tests before treating me." },
+    ],
+    fallbackReply: "I am finding it hard to breathe. Please get help.",
+  },
 ];
 
 const sessions = new Map<string, PracticeSessionState>();
 
 export function listStations(): PublicStation[] {
   return stations.map(stripRules);
+}
+
+export function listStationLibrary() {
+  return buildStationLibrary(stations);
 }
 
 export function getStation(id: string): PublicStation | undefined {
@@ -420,6 +716,13 @@ function findOtherStationChecklistMatches(
   const add = (id: string, condition: boolean) => {
     if (condition) matched.push(id);
   };
+
+  const stationIntents = stationChecklistIntents[stationId];
+  if (stationIntents) {
+    return Object.entries(stationIntents)
+      .filter(([, keys]) => has(keys))
+      .map(([id]) => id);
+  }
 
   switch (stationId) {
     case "asthma": {

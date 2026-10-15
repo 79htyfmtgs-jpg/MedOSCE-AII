@@ -26,7 +26,8 @@ import type {
   PracticeResults,
   PracticeSession,
   PracticeSessionInput,
-  Station
+  Station,
+  StationLibraryItem
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -199,6 +200,83 @@ export function useListStations<TData = Awaited<ReturnType<typeof listStations>>
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListStationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListStationLibraryUrl = () => {
+
+
+
+
+  return `/api/station-library`
+}
+
+/**
+ * @summary List preserved, implemented, and planned OSCE stations
+ */
+export const listStationLibrary = async ( options?: Parameters<typeof customFetch>[1]): Promise<StationLibraryItem[]> => {
+
+  return customFetch<StationLibraryItem[]>(getListStationLibraryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStationLibraryQueryKey = () => {
+    return [
+    `/api/station-library`
+    ] as const;
+    }
+
+
+export const getListStationLibraryQueryOptions = <TData = Awaited<ReturnType<typeof listStationLibrary>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStationLibrary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStationLibraryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStationLibrary>>> = ({ signal }) => listStationLibrary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStationLibrary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListStationLibraryQueryResult = NonNullable<Awaited<ReturnType<typeof listStationLibrary>>>
+export type ListStationLibraryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List preserved, implemented, and planned OSCE stations
+ */
+
+export function useListStationLibrary<TData = Awaited<ReturnType<typeof listStationLibrary>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStationLibrary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListStationLibraryQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

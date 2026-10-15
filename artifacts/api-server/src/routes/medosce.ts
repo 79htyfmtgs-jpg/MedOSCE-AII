@@ -6,6 +6,7 @@ import {
   CreatePracticeSessionResponse,
   GetStationParams,
   GetStationResponse,
+  ListStationLibraryResponse,
   ListStationsResponse,
   SendPracticeMessageBody,
   SendPracticeMessageParams,
@@ -18,6 +19,7 @@ import {
   getSession,
   getStation,
   listStations,
+  listStationLibrary,
   serializeSession,
 } from "../lib/medosce";
 
@@ -25,6 +27,10 @@ const router: IRouter = Router();
 
 router.get("/stations", (_req, res): void => {
   res.json(ListStationsResponse.parse(listStations()));
+});
+
+router.get("/station-library", (_req, res): void => {
+  res.json(ListStationLibraryResponse.parse(listStationLibrary()));
 });
 
 router.get("/stations/:id", (req, res): void => {

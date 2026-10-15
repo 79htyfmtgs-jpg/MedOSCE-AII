@@ -42,6 +42,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Station"
+  /station-library:
+    get:
+      operationId: listStationLibrary
+      tags: [stations]
+      summary: List preserved, implemented, and planned OSCE stations
+      responses:
+        "200":
+          description: Complete station catalog with availability and educational outlines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StationLibraryItem"
   /stations/{id}:
     get:
       operationId: getStation
@@ -184,6 +198,89 @@ components:
         - brief
         - patientOpening
         - checklist
+    StationLibraryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        subjectGroup:
+          type: string
+        title:
+          type: string
+        shortTitle:
+          type: string
+        icon:
+          type: string
+        durationMinutes:
+          type: integer
+        level:
+          type: string
+        brief:
+          type: string
+        status:
+          type: string
+          enum: [preserved, implemented, planned]
+        clinicalSetting:
+          type: string
+        learningObjectives:
+          type: array
+          items:
+            type: string
+        patientScenario:
+          type: string
+        expectedHistoryResponses:
+          type: array
+          items:
+            type: string
+        examinationTasks:
+          type: array
+          items:
+            type: string
+        relevantInvestigations:
+          type: array
+          items:
+            type: string
+        criticalSafetyActions:
+          type: array
+          items:
+            type: string
+        checklist:
+          type: array
+          items:
+            $ref: "#/components/schemas/StationChecklistItem"
+        scoringRubric:
+          type: string
+        targetedFeedback:
+          type: array
+          items:
+            type: string
+        reviewStatus:
+          type: string
+          enum: [requires_qualified_clinician_review]
+      required:
+        - id
+        - subject
+        - subjectGroup
+        - title
+        - shortTitle
+        - icon
+        - durationMinutes
+        - level
+        - brief
+        - status
+        - clinicalSetting
+        - learningObjectives
+        - patientScenario
+        - expectedHistoryResponses
+        - examinationTasks
+        - relevantInvestigations
+        - criticalSafetyActions
+        - checklist
+        - scoringRubric
+        - targetedFeedback
+        - reviewStatus
     PracticeSessionInput:
       type: object
       properties:

@@ -32,18 +32,18 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import {
   getGetStationQueryKey,
-  getListStationsQueryKey,
+  getListStationLibraryQueryKey,
   useCompletePracticeSession,
   useCreatePracticeSession,
   useGetStation,
-  useListStations,
+  useListStationLibrary,
   useSendPracticeMessage,
 } from '@workspace/api-client-react';
 import type {
   PracticeMessage,
   PracticeResults,
   PracticeSession,
-  Station,
+  StationLibraryItem,
 } from '@workspace/api-client-react';
 import { Link, Route, Switch, useLocation, useParams, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -245,27 +245,33 @@ function SkeletonLibrary() {
 }
 
 function Home() {
-  const stationsQuery = useListStations({ query: { queryKey: getListStationsQueryKey() } });
+  const stationsQuery = useListStationLibrary({ query: { queryKey: getListStationLibraryQueryKey() } });
   const createSession = useCreatePracticeSession();
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState('');
   const [level, setLevel] = useState('All levels');
+  const [subjectGroup, setSubjectGroup] = useState('All subjects');
   const [startingId, setStartingId] = useState<string | null>(null);
   const lastResult = useStoredResult();
   const stations = stationsQuery.data ?? [];
 
   const levels = useMemo(() => ['All levels', ...Array.from(new Set(stations.map((station) => station.level)))], [stations]);
+  const subjectGroups = useMemo(() => ['All subjects', ...Array.from(new Set(stations.map((station) => station.subjectGroup)))], [stations]);
   const filteredStations = useMemo(
     () =>
       stations.filter((station) => {
         const query = search.toLowerCase();
-        const matchesSearch = !query || `${station.title} ${station.subject} ${station.shortTitle}`.toLowerCase().includes(query);
-        return matchesSearch && (level === 'All levels' || station.level === level);
+        const searchText = `${station.title} ${station.subject} ${station.subjectGroup} ${station.shortTitle} ${station.brief}`.toLowerCase();
+        const matchesSearch = !query || searchText.includes(query);
+        return matchesSearch &&
+          (level === 'All levels' || station.level === level) &&
+          (subjectGroup === 'All subjects' || station.subjectGroup === subjectGroup);
       }),
-    [level, search, stations],
+    [level, search, stations, subjectGroup],
   );
 
-  const startStation = (station: Station) => {
+  const startStation = (station: StationLibraryItem) => {
+    if (station.status === 'planned') return;
     setStartingId(station.id);
     createSession.mutate(
       { data: { stationId: station.id } },
@@ -314,9 +320,9 @@ function Home() {
               <h2 className="font-serif text-2xl font-semibold tracking-[-0.03em]">Station library</h2>
               <span className="rounded-full bg-[hsl(var(--muted))] px-2.5 py-1 font-mono text-[10px] text-[hsl(var(--muted-foreground))]">{stations.length} cases</span>
             </div>
-            <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">Small, repeatable sessions for the clinical skills that matter.</p>
+            <p className="mt-1 text-sm text-[hsl(var(--muted-foreground))]">Six preserved cases, ten ready to practise, and planned cases clearly marked.</p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[hsl(var(--muted-foreground))]" size={16} />
               <input
@@ -328,6 +334,15 @@ function Home() {
                 aria-label="Search stations"
               />
             </label>
+            <select
+              value={subjectGroup}
+              onChange={(event) => setSubjectGroup(event.target.value)}
+              className="h-10 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3 text-sm text-[hsl(var(--foreground))] outline-none focus:ring-2 focus:ring-[hsl(var(--accent)/.25)]"
+              data-testid="select-station-subject"
+              aria-label="Filter by subject"
+            >
+              {subjectGroups.map((option) => <option key={option}>{option}</option>)}
+            </select>
             <select
               value={level}
               onChange={(event) => setLevel(event.target.value)}
@@ -365,7 +380,7 @@ function Home() {
             <div className="rounded-2xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--card)/.6)] px-6 py-14 text-center" data-testid="empty-filtered-stations">
               <Search className="mx-auto text-[hsl(var(--muted-foreground))]" size={25} />
               <p className="mt-3 text-sm text-[hsl(var(--muted-foreground))]">No stations match that search.</p>
-              <button type="button" onClick={() => { setSearch(''); setLevel('All levels'); }} className="mt-4 text-sm font-semibold text-[hsl(var(--accent))]" data-testid="button-clear-station-filter">Clear filters</button>
+              <button type="button" onClick={() => { setSearch(''); setLevel('All levels'); setSubjectGroup('All subjects'); }} className="mt-4 text-sm font-semibold text-[hsl(var(--accent))]" data-testid="button-clear-station-filter">Clear filters</button>
             </div>
           )}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -379,27 +394,60 @@ function Home() {
   );
 }
 
-function StationCard({ station, featured, starting, onStart }: { station: Station; featured: boolean; starting: boolean; onStart: () => void }) {
+function StationCard({ station, featured, starting, onStart }: { station: StationLibraryItem; featured: boolean; starting: boolean; onStart: () => void }) {
+  const isPlanned = station.status === 'planned';
+  const statusLabel = station.status === 'preserved' ? 'Preserved' : isPlanned ? 'Planned' : 'Ready to practise';
   return (
     <article className={`group relative flex min-h-[250px] flex-col overflow-hidden rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 shadow-[0_12px_35px_hsl(199_39%_22%/.035)] transition-transform duration-300 hover:-translate-y-1 hover:border-[hsl(var(--accent)/.48)] ${featured ? 'md:col-span-2 md:min-h-[290px] md:p-8' : ''}`} data-testid={`card-station-${station.id}`}>
       <div className="flex items-start justify-between">
         <span className={`grid size-11 place-items-center rounded-xl ${featured ? 'bg-[hsl(var(--accent))] text-[hsl(var(--accent-foreground))]' : 'bg-[hsl(var(--secondary))] text-[hsl(var(--primary))]'}`}>
           <StationIcon name={station.icon} size={22} />
         </span>
-        <span className="rounded-full bg-[hsl(var(--muted))] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[hsl(var(--muted-foreground))]">{station.level}</span>
+        <div className="flex flex-col items-end gap-1.5">
+          <span className="rounded-full bg-[hsl(var(--muted))] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[hsl(var(--muted-foreground))]">{station.level}</span>
+          <span className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.06em] ${isPlanned ? 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]' : 'bg-[hsl(var(--accent)/.1)] text-[hsl(var(--accent))]'}`}>{statusLabel}</span>
+        </div>
       </div>
       <div className="mt-auto pt-10">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[hsl(var(--accent))]">{station.subject}</p>
         <h3 className={`mt-2 font-serif font-semibold tracking-[-0.03em] ${featured ? 'text-3xl' : 'text-2xl'}`}>{station.title}</h3>
         <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-5 text-[hsl(var(--muted-foreground))]">{station.brief}</p>
       </div>
+      <details className="mt-4 border-t border-[hsl(var(--border)/.75)] pt-3 text-xs text-[hsl(var(--muted-foreground))]">
+        <summary className="cursor-pointer font-semibold text-[hsl(var(--primary))]">View station blueprint</summary>
+        <div className="mt-3 space-y-3 leading-5">
+          <p><strong>Setting:</strong> {station.clinicalSetting}</p>
+          <BlueprintList title="Learning objectives" items={station.learningObjectives} />
+          <p><strong>Scenario:</strong> {station.patientScenario}</p>
+          <BlueprintList title="Expected history responses" items={station.expectedHistoryResponses} />
+          <BlueprintList title="Examination tasks" items={station.examinationTasks} />
+          <BlueprintList title="Investigations" items={station.relevantInvestigations} />
+          <BlueprintList title="Critical safety actions" items={station.criticalSafetyActions} />
+          <ul className="space-y-1">
+            <li className="font-semibold text-[hsl(var(--foreground))]">Checklist and scoring domains</li>
+            {station.checklist.map((item) => <li key={item.id}>• {item.label} <span className="uppercase">({item.category})</span></li>)}
+          </ul>
+          <p><strong>Rubric:</strong> {station.scoringRubric}</p>
+          <BlueprintList title="Improvement suggestions" items={station.targetedFeedback} />
+          <p className="rounded-lg bg-[hsl(var(--muted)/.65)] p-2">Educational simulator content; clinician and local-guideline review is required before commercial use.</p>
+        </div>
+      </details>
       <div className="mt-5 flex items-center justify-between border-t border-[hsl(var(--border)/.75)] pt-4">
         <span className="flex items-center gap-1.5 text-xs text-[hsl(var(--muted-foreground))]"><Clock3 size={14} /> {station.durationMinutes} min</span>
-        <button type="button" onClick={onStart} disabled={starting} className="inline-flex items-center gap-2 rounded-lg bg-[hsl(var(--primary))] px-3.5 py-2 text-xs font-semibold text-[hsl(var(--primary-foreground))] transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-65" data-testid={`button-start-station-${station.id}`}>
-          {starting ? <RefreshCw className="animate-spin" size={14} /> : <>Begin run <ArrowRight size={14} /></>}
+        <button type="button" onClick={onStart} disabled={starting || isPlanned} className="inline-flex items-center gap-2 rounded-lg bg-[hsl(var(--primary))] px-3.5 py-2 text-xs font-semibold text-[hsl(var(--primary-foreground))] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-55" data-testid={`button-start-station-${station.id}`}>
+          {starting ? <RefreshCw className="animate-spin" size={14} /> : isPlanned ? 'Not yet available' : <>Begin run <ArrowRight size={14} /></>}
         </button>
       </div>
     </article>
+  );
+}
+
+function BlueprintList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <ul className="space-y-1">
+      <li className="font-semibold text-[hsl(var(--foreground))]">{title}</li>
+      {items.map((item, index) => <li key={`${title}-${index}`}>• {item}</li>)}
+    </ul>
   );
 }
 

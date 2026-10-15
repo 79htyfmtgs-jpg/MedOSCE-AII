@@ -41,6 +41,40 @@ export const ListStationsResponse = zod.array(ListStationsResponseItem)
 
 
 /**
+ * @summary List preserved, implemented, and planned OSCE stations
+ */
+export const ListStationLibraryResponseItem = zod.object({
+  "id": zod.string(),
+  "subject": zod.string(),
+  "subjectGroup": zod.string(),
+  "title": zod.string(),
+  "shortTitle": zod.string(),
+  "icon": zod.string(),
+  "durationMinutes": zod.number().int(),
+  "level": zod.string(),
+  "brief": zod.string(),
+  "status": zod.enum(['preserved', 'implemented', 'planned']),
+  "clinicalSetting": zod.string(),
+  "learningObjectives": zod.array(zod.string()),
+  "patientScenario": zod.string(),
+  "expectedHistoryResponses": zod.array(zod.string()),
+  "examinationTasks": zod.array(zod.string()),
+  "relevantInvestigations": zod.array(zod.string()),
+  "criticalSafetyActions": zod.array(zod.string()),
+  "checklist": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "hint": zod.string(),
+  "category": zod.enum(['communication', 'history', 'reasoning', 'examination'])
+})),
+  "scoringRubric": zod.string(),
+  "targetedFeedback": zod.array(zod.string()),
+  "reviewStatus": zod.enum(['requires_qualified_clinician_review'])
+})
+export const ListStationLibraryResponse = zod.array(ListStationLibraryResponseItem)
+
+
+/**
  * @summary Get an OSCE station
  */
 export const GetStationParams = zod.object({

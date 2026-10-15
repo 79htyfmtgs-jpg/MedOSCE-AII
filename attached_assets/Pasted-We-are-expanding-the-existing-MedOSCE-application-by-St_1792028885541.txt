@@ -1,0 +1,90 @@
+We are expanding the existing MedOSCE application by Stallions MedNexus from its current six OSCE stations to a complete library of 100 clinically distinct OSCE stations.
+
+PROJECT IDENTITY
+
+* Product: MedOSCE by Stallions MedNexus
+* Parent company: Stallions Nexus Solutions
+* Tagline: Learn. Practice. Perform.
+* Preserve the current branding, responsive interface, and working features.
+* Continue working in this existing project. Never create a replacement project.
+
+STRICT REQUIREMENTS
+
+1. Preserve all six existing stations and their current IDs, scenarios, patient conversations, checklists, scoring rules, and functionality. Do not rewrite working stations merely to standardize them.
+2. Target exactly 100 unique stations in the complete library: the six existing stations plus 94 new stations.
+3. Do not use paid APIs, paid AI services, paid databases, paid dependencies, or services that require a subscription.
+4. Keep the patient simulator local and deterministic where possible. Use authored scenario data, synonym matching, and rule-based responses. Do not pretend the simulator is a real AI clinician.
+5. Do not expose secrets, API keys, personal data, or environment variables.
+6. Do not break the currently published deployment. Develop and test changes before publishing an updated version.
+7. Do not generate hundreds of shallow duplicate stations. Each station must have a distinct clinical scenario, learning objectives, patient profile, expected responses, checklist, scoring, and feedback.
+
+PROPOSED DISTRIBUTION OF 100 STATIONS
+
+* Internal medicine: 20
+* Surgery: 15
+* Pediatrics: 12
+* Obstetrics and gynecology: 12
+* Emergency medicine and resuscitation: 10
+* Community medicine / PSM: 8
+* Orthopedics and traumatology: 6
+* Psychiatry: 5
+* Ophthalmology: 3
+* ENT: 3
+* Neurology: 3
+* Communication, ethics and integrated clinical skills: 3
+
+IMPLEMENTATION PLAN
+
+PHASE 1 — AUDIT AND PROTECTION
+
+* Inspect the complete current codebase and identify all six existing stations.
+* Identify the station registry, data structures, patient-response matching, checklist engine, scoring engine, timer, results screen, and tests.
+* Establish the current test and type-check baseline.
+* Create or verify a recoverable checkpoint before modifying code.
+* Report the actual six existing station IDs and identify any existing problems.
+* Do not start a broad rewrite.
+
+PHASE 2 — DESIGN THE LIBRARY
+
+* Design a registry containing exactly 100 unique station IDs.
+* Mark the six existing stations as preserved and add 94 proposed stations.
+* Give every station a subject, title, difficulty, estimated duration, clinical setting, learning objectives, patient scenario, expected history responses, examination tasks, relevant investigations, critical safety actions, checklist items, scoring rubric, and targeted feedback.
+* Use only clinically appropriate fields for each station. Do not force irrelevant examinations or investigations into every scenario.
+* Make missing or not-yet-implemented stations visibly unavailable rather than presenting incomplete content as finished.
+* Add search, subject filters, difficulty filters, and station progress only if these fit the existing architecture without destabilizing working features.
+
+PHASE 3 — BUILD IN TESTED BATCHES
+
+* Implement the new stations in batches of 10.
+* After each batch, run the relevant automated tests, type checks, and build.
+* Verify that every station loads, patient answers match relevant questions, unrelated questions do not receive misleading answers, repeated questions do not earn duplicate marks, and checklist completion matches the final score.
+* Ensure examination requests, history questions, and investigation requests are handled distinctly.
+* Verify critical safety items and clinically appropriate feedback.
+* Preserve the original six stations in every batch.
+* If a batch fails tests, fix it before proceeding.
+* Do not claim that all 100 stations are complete unless all 100 are implemented and verified.
+
+PHASE 4 — CLINICAL QUALITY AND SAFETY
+
+* Use medically accurate educational scenarios suitable for medical students.
+* Include appropriate red flags, differential diagnoses, investigations, initial management, contraindications, and escalation where relevant.
+* Distinguish essential actions from optional actions.
+* Use transparent checklist-based scoring and explain missed marks.
+* Avoid unsafe oversimplifications and unsupported clinical claims.
+* Clearly label the product as an educational practice tool, not a substitute for supervised clinical training or professional judgment.
+* Flag content requiring review against current local guidelines and by a qualified clinician before commercial use.
+
+PHASE 5 — FINAL VALIDATION
+
+* Verify exactly 100 unique station IDs.
+* Verify that all 100 stations are fully implemented, not merely listed in a catalogue.
+* Run the full test suite, type checks, and production build.
+* Test navigation, mobile layout, station selection, timer, patient dialogue, scoring, results, and feedback.
+* Check for duplicate station IDs, duplicated checklist credit, broken links, console errors, and missing scenarios.
+* Report completed and incomplete stations separately.
+* Do not publish automatically.
+
+IMPORTANT EXECUTION RULE
+Start with Phase 1 and the library design. Then implement only the first batch of up to 10 new stations in this run. Do not attempt to write all 94 new stations in a single operation. Report the exact files changed, tests executed, test results, remaining work, and the next batch to implement.
+
+Work directly in the existing project and preserve working functionality.

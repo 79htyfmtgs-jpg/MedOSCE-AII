@@ -39,6 +39,46 @@ export interface Station {
   checklist: StationChecklistItem[];
 }
 
+export type StationLibraryItemStatus = typeof StationLibraryItemStatus[keyof typeof StationLibraryItemStatus];
+
+
+export const StationLibraryItemStatus = {
+  preserved: 'preserved',
+  implemented: 'implemented',
+  planned: 'planned',
+} as const;
+
+export type StationLibraryItemReviewStatus = typeof StationLibraryItemReviewStatus[keyof typeof StationLibraryItemReviewStatus];
+
+
+export const StationLibraryItemReviewStatus = {
+  requires_qualified_clinician_review: 'requires_qualified_clinician_review',
+} as const;
+
+export interface StationLibraryItem {
+  id: string;
+  subject: string;
+  subjectGroup: string;
+  title: string;
+  shortTitle: string;
+  icon: string;
+  durationMinutes: number;
+  level: string;
+  brief: string;
+  status: StationLibraryItemStatus;
+  clinicalSetting: string;
+  learningObjectives: string[];
+  patientScenario: string;
+  expectedHistoryResponses: string[];
+  examinationTasks: string[];
+  relevantInvestigations: string[];
+  criticalSafetyActions: string[];
+  checklist: StationChecklistItem[];
+  scoringRubric: string;
+  targetedFeedback: string[];
+  reviewStatus: StationLibraryItemReviewStatus;
+}
+
 export interface PracticeSessionInput {
   stationId: string;
 }

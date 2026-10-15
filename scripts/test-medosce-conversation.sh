@@ -43,6 +43,15 @@ assert_json() {
   fi
 }
 
+assert_covered_ids() {
+  local response="$1"
+  local expected_csv="$2"
+  local label="$3"
+  local expected_json
+  expected_json="$(jq -nc --arg ids "$expected_csv" '$ids | split(",")')"
+  assert_json "$response" "(.coveredChecklistIds | sort) == ($expected_json | sort)" "$label"
+}
+
 assert_full_station_score() {
   local session_id="$1"
   local label="$2"
@@ -291,5 +300,148 @@ assert_json "$completion" '(.score == 100) and (.scoreBreakdown | length == 4) a
 assert_json "$completion" '([.feedback[] | select(.status == "covered")] | length == 6) and ([.feedback[] | select(.status == "missed")] | length == 0)' "final result lists completed and missed checklist items"
 assert_json "$completion" '([.feedback[].coaching | select(length > 0)] | length == 6)' "final result includes coaching suggestions"
 assert_json "$completion" '(.score == ([.scoreBreakdown[].score] | add))' "final score equals the four domain scores"
+
+library="$(curl -fsS "$BASE_URL/station-library")"
+assert_json "$library" 'length == 100' "station library contains exactly 100 cases"
+assert_json "$library" '([.[].id] | unique | length) == 100' "station library IDs are unique"
+assert_json "$library" '([.[] | select(.status == "preserved")] | length == 6) and ([.[] | select(.status == "implemented")] | length == 10) and ([.[] | select(.status == "planned")] | length == 84)' "six preserved, ten runnable additions, and 84 planned cases are explicit"
+assert_json "$library" '([.[] | select(.status == "preserved") | .id] | sort) == ["abdominal-pain","antenatal-examination","asthma","chest-pain","diabetes-counselling","stable-angina"]' "the original six station IDs are preserved"
+assert_json "$library" '([.[] | select(.subjectGroup == "Internal medicine")] | length) == 20 and ([.[] | select(.subjectGroup == "Surgery")] | length) == 15 and ([.[] | select(.subjectGroup == "Pediatrics")] | length) == 12 and ([.[] | select(.subjectGroup == "Obstetrics and gynecology")] | length) == 12 and ([.[] | select(.subjectGroup == "Emergency medicine and resuscitation")] | length) == 10 and ([.[] | select(.subjectGroup == "Community medicine / PSM")] | length) == 8 and ([.[] | select(.subjectGroup == "Orthopedics and traumatology")] | length) == 6 and ([.[] | select(.subjectGroup == "Psychiatry")] | length) == 5 and ([.[] | select(.subjectGroup == "Ophthalmology")] | length) == 3 and ([.[] | select(.subjectGroup == "ENT")] | length) == 3 and ([.[] | select(.subjectGroup == "Neurology")] | length) == 3 and ([.[] | select(.subjectGroup == "Communication, ethics and integrated clinical skills")] | length) == 3' "catalog matches the requested specialty distribution"
+assert_json "$library" '[.[] | select(.status == "planned") | select((.clinicalSetting | length) > 0 and (.learningObjectives | length) > 0 and (.patientScenario | length) > 0 and (.expectedHistoryResponses | length) > 0 and (.examinationTasks | length) > 0 and (.relevantInvestigations | length) > 0 and (.criticalSafetyActions | length) > 0 and (.checklist | length) == 6 and (.targetedFeedback | length) == 6 and .reviewStatus == "requires_qualified_clinician_review")] | length == 84' "planned cases have complete educational outlines and remain review-required"
+
+active_catalog="$(curl -fsS "$BASE_URL/stations")"
+assert_json "$active_catalog" 'length == 16' "only the six preserved and ten implemented cases are runnable"
+planned_status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASE_URL/practice-sessions" -H 'content-type: application/json' -d '{"stationId":"heart-failure-review"}')"
+tests_run=$((tests_run + 1))
+if [[ "$planned_status" != "404" ]]; then
+  echo "FAIL: planned station must not start a practice session (HTTP $planned_status)" >&2
+  exit 1
+fi
+
+run_added_station_regression() {
+  local station_id="$1"
+  shift
+  local questions=()
+  local expected_ids=()
+  local i
+  for ((i = 0; i < 6; i++)); do
+    questions+=("$1")
+    expected_ids+=("$2")
+    shift 2
+  done
+
+  local session_id response expected_json completion
+  local covered=()
+  session_id="$(new_session "$station_id")"
+  response="$(ask "$session_id" "${questions[0]}")"
+  covered+=("${expected_ids[0]}")
+  expected_json="$(printf '%s\n' "${covered[@]}" | jq -R . | jq -s .)"
+  assert_json "$response" "(.coveredChecklistIds | sort) == ($expected_json | sort)" "$station_id opening maps to its communication item"
+
+  response="$(ask "$session_id" "${questions[0]}")"
+  assert_json "$response" "(.coveredChecklistIds | sort) == ($expected_json | sort) and (.coveredChecklistIds | length) == 1" "$station_id repeated opening is not scored twice"
+
+  for ((i = 1; i < 6; i++)); do
+    response="$(ask "$session_id" "${questions[$i]}")"
+    covered+=("${expected_ids[$i]}")
+    expected_json="$(printf '%s\n' "${covered[@]}" | jq -R . | jq -s .)"
+    assert_json "$response" "(.coveredChecklistIds | sort) == ($expected_json | sort)" "$station_id item ${expected_ids[$i]} maps without unrelated checklist credit"
+  done
+
+  completion="$(curl -fsS -X POST "$BASE_URL/practice-sessions/$session_id/complete")"
+  assert_full_station_score "$session_id" "$station_id six unique checklist items yield a 100-point score"
+  assert_json "$completion" '(.score == ([.scoreBreakdown[].score] | add)) and ([.feedback[] | select(.status == "covered")] | length == 6) and ([.feedback[] | select(.status == "missed")] | length == 0) and ([.feedback[].coaching | select(length > 0)] | length == 6)' "$station_id final result reconciles score, completed items, missed items, and coaching"
+}
+
+run_added_station_regression "copd-exacerbation" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "How long have you been more breathless and bringing up phlegm?" course \
+  "Have you had a fever, chest pain, or blood in your sputum?" associated \
+  "Have you used home oxygen or needed a hospital admission before?" severity \
+  "May I check your oxygen saturation and examine your chest?" examination \
+  "Would you arrange a blood gas and chest X-ray?" investigations
+
+run_added_station_regression "acute-kidney-injury" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "How much urine have you passed since vomiting and not drinking?" urine-course \
+  "Do you have kidney disease or take ibuprofen or other medicines?" context \
+  "Any confusion, are you short of breath, have swelling, or chest pain?" red-flags \
+  "Could I examine you for dehydration and check your blood pressure?" examination \
+  "Would you check creatinine, electrolytes, and urinalysis?" investigations
+
+run_added_station_regression "acute-ischaemic-stroke" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "What time were you last known well, and when did the slurred speech begin?" symptom-onset \
+  "Do you take a blood thinner or have atrial fibrillation or a previous stroke?" risk-history \
+  "Any trouble swallowing or severe headache, and should I call the stroke team?" red-flags \
+  "May I perform a focused neurological examination and check your strength?" examination \
+  "Would you arrange urgent brain imaging with a CT scan?" imaging
+
+run_added_station_regression "iron-deficiency-anaemia" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "How long have you felt tired, breathless, or dizzy?" symptoms \
+  "Have you had heavier periods, black stools, or changes in your diet?" blood-loss \
+  "Have you fainted, had chest pain, or lost weight without trying?" red-flags \
+  "May I examine you for pallor and check your pulse?" examination \
+  "Would you order a full blood count, ferritin, and iron studies?" investigations
+
+run_added_station_regression "postoperative-wound-infection" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "When was the surgery, and is there any wound discharge?" wound-course \
+  "Do you have diabetes or take medicines, and do you have allergies?" surgical-history \
+  "Have you had fever, rigors, confusion, or felt unwell?" sepsis-risk \
+  "May I inspect the wound and take your temperature?" examination \
+  "Should I take a wound swab and blood tests?" investigations
+
+run_added_station_regression "breast-lump-assessment" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "How long have you had this lump, and has its size changed?" lump-history \
+  "Have you noticed nipple discharge, skin dimpling, or a lump in the armpit?" associated \
+  "Is there a family history of breast cancer or prior breast disease?" risk-history \
+  "May I examine both breasts and your axilla with a chaperone?" examination \
+  "Would breast imaging such as an ultrasound or mammogram and a biopsy be needed?" triple-assessment
+
+run_added_station_regression "febrile-child" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "When did the fever begin, and how high was the temperature?" fever-history \
+  "How much is your child drinking and how many wet nappies have they had?" intake \
+  "Any non-blanching rash, breathing difficulty, or seizure?" red-flags \
+  "May I assess hydration, capillary refill, and breathing?" examination \
+  "Would you consider a urine test or blood test depending on severity?" investigations
+
+run_added_station_regression "bronchiolitis" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "When did the cough and noisy breathing start?" respiratory-history \
+  "How much is the baby feeding, and how many wet nappies?" feeding \
+  "Was your baby born premature, or have you noticed pauses in breathing?" risk \
+  "May I check oxygen saturation and observe the work of breathing?" examination \
+  "Does this usually need a chest X-ray or blood test?" investigations
+
+run_added_station_regression "early-pregnancy-bleeding" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "How much bleeding are you having, and when was your last menstrual period?" bleeding-history \
+  "Have you had an ectopic pregnancy or other pregnancies before?" pregnancy-history \
+  "Any dizziness, collapse, or shoulder-tip pain?" red-flags \
+  "May I check your observations and perform an abdominal examination?" examination \
+  "Would you arrange hCG blood tests and an ultrasound scan?" investigations
+
+run_added_station_regression "anaphylaxis" \
+  "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" opening \
+  "What did you eat, and when did the reaction start?" exposure \
+  "Are your lips swollen, are you wheezing, or do you feel dizzy?" symptoms \
+  "Do you have a known allergy or a history of asthma?" risk \
+  "May I assess your airway, breathing, circulation, and observations?" examination \
+  "Should we wait for tryptase tests before starting immediate treatment?" investigations
+
+unrelated_new_station="$(new_session copd-exacerbation)"
+unrelated_new_response="$(ask "$unrelated_new_station" "What is your favorite film?")"
+assert_json "$unrelated_new_response" '(.coveredChecklistIds | length == 0)' "unrelated question does not score in a new station"
+unrelated_new_completion="$(curl -fsS -X POST "$BASE_URL/practice-sessions/$unrelated_new_station/complete")"
+assert_json "$unrelated_new_completion" '(.score == 0) and ([.feedback[] | select(.status == "missed")] | length == 6) and (.score == ([.scoreBreakdown[].score] | add))' "unrelated new-station transcript scores zero and lists missed items"
+
+partial_new_station="$(new_session copd-exacerbation)"
+ask "$partial_new_station" "Hello, my name is Dr Kim. May I confirm your name and ask permission to continue?" >/dev/null
+partial_new_result="$(curl -fsS -X POST "$BASE_URL/practice-sessions/$partial_new_station/complete")"
+assert_json "$partial_new_result" '(.score == 25) and (.score == ([.scoreBreakdown[].score] | add)) and ([.feedback[] | select(.status == "covered")] | length == 1) and ([.feedback[] | select(.status == "missed")] | length == 5) and ([.feedback[].coaching | select(length > 0)] | length == 6)' "partial final score agrees with completed and missed items and includes coaching"
 
 printf 'MedOSCE conversation tests passed: %d\n' "$tests_run"
