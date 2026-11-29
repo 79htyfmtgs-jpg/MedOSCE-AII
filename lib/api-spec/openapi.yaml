@@ -165,6 +165,8 @@ components:
     Station:
       type: object
       properties:
+        assessment:
+          $ref: "#/components/schemas/ClinicalAssessment"
         id:
           type: string
         subject:
@@ -284,12 +286,18 @@ components:
     PracticeSessionInput:
       type: object
       properties:
+        rubricVersion:
+          type: string
+          enum: [legacy-v1, clinical-v2]
         stationId:
           type: string
       required: [stationId]
     PracticeSession:
       type: object
       properties:
+        rubricVersion:
+          type: string
+          enum: [legacy-v1, clinical-v2]
         id:
           type: string
         station:
@@ -326,6 +334,8 @@ components:
     PracticeMessageInput:
       type: object
       properties:
+        actionId:
+          type: string
         content:
           type: string
           minLength: 1
@@ -375,6 +385,30 @@ components:
     PracticeResults:
       type: object
       properties:
+        rubricVersion:
+          type: string
+          enum: [legacy-v1, clinical-v2]
+        completedAt:
+          type: string
+          format: date-time
+        elapsedSeconds:
+          type: integer
+        criticalErrors:
+          type: array
+          items:
+            type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        improvementAreas:
+          type: array
+          items:
+            type: string
+        revisionTopics:
+          type: array
+          items:
+            type: string
         sessionId:
           type: string
         station:
@@ -408,4 +442,48 @@ components:
         - scoreBreakdown
         - examinerNote
         - aiMode
+    ClinicalAssessment:
+      type: object
+      required: [rubricVersion, criteria, actions]
+      properties:
+        rubricVersion:
+          type: string
+          enum: [clinical-v2]
+        criteria:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentCriterion"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClinicalAction"
+    AssessmentCriterion:
+      type: object
+      required: [id, label, hint, category, weight, critical]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        hint:
+          type: string
+        category:
+          type: string
+          enum: [history, examination, reasoning, communication]
+        weight:
+          type: integer
+        critical:
+          type: boolean
+    ClinicalAction:
+      type: object
+      required: [id, label, stage, kind]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        stage:
+          type: string
+        kind:
+          type: string
 

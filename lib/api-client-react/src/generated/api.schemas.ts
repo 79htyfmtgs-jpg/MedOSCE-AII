@@ -26,7 +26,47 @@ export interface StationChecklistItem {
   category: StationChecklistItemCategory;
 }
 
+export type ClinicalAssessmentRubricVersion = typeof ClinicalAssessmentRubricVersion[keyof typeof ClinicalAssessmentRubricVersion];
+
+
+export const ClinicalAssessmentRubricVersion = {
+  'clinical-v2': 'clinical-v2',
+} as const;
+
+export type AssessmentCriterionCategory = typeof AssessmentCriterionCategory[keyof typeof AssessmentCriterionCategory];
+
+
+export const AssessmentCriterionCategory = {
+  history: 'history',
+  examination: 'examination',
+  reasoning: 'reasoning',
+  communication: 'communication',
+} as const;
+
+export interface AssessmentCriterion {
+  id: string;
+  label: string;
+  hint: string;
+  category: AssessmentCriterionCategory;
+  weight: number;
+  critical: boolean;
+}
+
+export interface ClinicalAction {
+  id: string;
+  label: string;
+  stage: string;
+  kind: string;
+}
+
+export interface ClinicalAssessment {
+  rubricVersion: ClinicalAssessmentRubricVersion;
+  criteria: AssessmentCriterion[];
+  actions: ClinicalAction[];
+}
+
 export interface Station {
+  assessment?: ClinicalAssessment;
   id: string;
   subject: string;
   title: string;
@@ -79,9 +119,26 @@ export interface StationLibraryItem {
   reviewStatus: StationLibraryItemReviewStatus;
 }
 
+export type PracticeSessionInputRubricVersion = typeof PracticeSessionInputRubricVersion[keyof typeof PracticeSessionInputRubricVersion];
+
+
+export const PracticeSessionInputRubricVersion = {
+  'legacy-v1': 'legacy-v1',
+  'clinical-v2': 'clinical-v2',
+} as const;
+
 export interface PracticeSessionInput {
+  rubricVersion?: PracticeSessionInputRubricVersion;
   stationId: string;
 }
+
+export type PracticeSessionRubricVersion = typeof PracticeSessionRubricVersion[keyof typeof PracticeSessionRubricVersion];
+
+
+export const PracticeSessionRubricVersion = {
+  'legacy-v1': 'legacy-v1',
+  'clinical-v2': 'clinical-v2',
+} as const;
 
 export type PracticeSessionAiMode = typeof PracticeSessionAiMode[keyof typeof PracticeSessionAiMode];
 
@@ -106,6 +163,7 @@ export interface PracticeMessage {
 }
 
 export interface PracticeSession {
+  rubricVersion?: PracticeSessionRubricVersion;
   id: string;
   station: Station;
   startedAt: string;
@@ -115,6 +173,7 @@ export interface PracticeSession {
 }
 
 export interface PracticeMessageInput {
+  actionId?: string;
   /**
      * @minLength 1
      * @maxLength 1000
@@ -168,6 +227,14 @@ export interface PracticeScore {
   comment: string;
 }
 
+export type PracticeResultsRubricVersion = typeof PracticeResultsRubricVersion[keyof typeof PracticeResultsRubricVersion];
+
+
+export const PracticeResultsRubricVersion = {
+  'legacy-v1': 'legacy-v1',
+  'clinical-v2': 'clinical-v2',
+} as const;
+
 export type PracticeResultsAiMode = typeof PracticeResultsAiMode[keyof typeof PracticeResultsAiMode];
 
 
@@ -177,6 +244,13 @@ export const PracticeResultsAiMode = {
 } as const;
 
 export interface PracticeResults {
+  rubricVersion?: PracticeResultsRubricVersion;
+  completedAt?: string;
+  elapsedSeconds?: number;
+  criticalErrors?: string[];
+  strengths?: string[];
+  improvementAreas?: string[];
+  revisionTopics?: string[];
   sessionId: string;
   station: Station;
   score: number;

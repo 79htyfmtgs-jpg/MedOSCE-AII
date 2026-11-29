@@ -7,10 +7,18 @@
  */
 import type { PracticeFeedback } from './practiceFeedback';
 import type { PracticeResultsAiMode } from './practiceResultsAiMode';
+import type { PracticeResultsRubricVersion } from './practiceResultsRubricVersion';
 import type { PracticeScore } from './practiceScore';
 import type { Station } from './station';
 
 export interface PracticeResults {
+  rubricVersion?: PracticeResultsRubricVersion;
+  completedAt?: Date;
+  elapsedSeconds?: number;
+  criticalErrors?: string[];
+  strengths?: string[];
+  improvementAreas?: string[];
+  revisionTopics?: string[];
   sessionId: string;
   station: Station;
   score: number;

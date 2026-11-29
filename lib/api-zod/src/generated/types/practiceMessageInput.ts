@@ -7,6 +7,7 @@
  */
 
 export interface PracticeMessageInput {
+  actionId?: string;
   /**
      * @minLength 1
      * @maxLength 1000

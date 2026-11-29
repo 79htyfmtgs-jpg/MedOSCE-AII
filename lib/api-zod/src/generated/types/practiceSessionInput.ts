@@ -5,7 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PracticeSessionInputRubricVersion } from './practiceSessionInputRubricVersion';
 
 export interface PracticeSessionInput {
+  rubricVersion?: PracticeSessionInputRubricVersion;
   stationId: string;
 }

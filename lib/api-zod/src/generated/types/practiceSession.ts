@@ -7,9 +7,11 @@
  */
 import type { PracticeMessage } from './practiceMessage';
 import type { PracticeSessionAiMode } from './practiceSessionAiMode';
+import type { PracticeSessionRubricVersion } from './practiceSessionRubricVersion';
 import type { Station } from './station';
 
 export interface PracticeSession {
+  rubricVersion?: PracticeSessionRubricVersion;
   id: string;
   station: Station;
   startedAt: Date;

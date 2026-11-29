@@ -53,7 +53,7 @@ router.post("/practice-sessions", (req, res): void => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const session = createSession(parsed.data.stationId);
+  const session = createSession(parsed.data.stationId, parsed.data.rubricVersion);
   if (!session) {
     res.status(404).json({ error: "Station not found" });
     return;
@@ -77,7 +77,15 @@ router.post("/practice-sessions/:id/messages", async (req, res): Promise<void> =
     res.status(404).json({ error: "Practice session not found" });
     return;
   }
-  const result = await answerPatient(session, body.data.content);
+  if (session.completedResult) {
+    res.status(409).json({ error: "This assessment is complete; start a new attempt to practise again." });
+    return;
+  }
+  if (body.data.actionId && !serializeSession(session).station.assessment.actions.some(action => action.id === body.data.actionId)) {
+    res.status(400).json({ error: "Unknown clinical action" });
+    return;
+  }
+  const result = answerPatient(session, body.data.content, body.data.actionId);
   res.json(
     SendPracticeMessageResponse.parse({
       ...result,

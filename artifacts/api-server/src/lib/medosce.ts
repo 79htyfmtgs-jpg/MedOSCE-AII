@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { buildStationLibrary } from "./station-library";
 import { stationChecklistIntents } from "./station-intents";
+import { assessmentFor, evaluateClinical } from "./clinical-assessment";
 
 type ScoreCategory = "communication" | "history" | "reasoning" | "examination";
 
@@ -41,11 +42,15 @@ export type PracticeSessionState = {
   aiMode: "practice";
   messages: PracticeMessage[];
   coveredChecklistIds: Set<string>;
+  rubricVersion: "legacy-v1" | "clinical-v2";
+  performedActions: Set<string>;
+  completedResult?: ReturnType<typeof buildCompletedSession>;
 };
 
 type PublicChecklistItem = Omit<ChecklistItem, "keys">;
 type PublicStation = Omit<Station, "replyRules" | "fallbackReply" | "checklist"> & {
   checklist: PublicChecklistItem[];
+  assessment: ReturnType<typeof assessmentFor>;
 };
 
 const check = (
@@ -582,7 +587,7 @@ export function getStation(id: string): PublicStation | undefined {
   return station ? stripRules(station) : undefined;
 }
 
-export function createSession(stationId: string): PracticeSessionState | undefined {
+export function createSession(stationId: string, rubricVersion: "legacy-v1" | "clinical-v2" = "legacy-v1"): PracticeSessionState | undefined {
   const station = stations.find((item) => item.id === stationId);
   if (!station) return undefined;
 
@@ -600,6 +605,8 @@ export function createSession(stationId: string): PracticeSessionState | undefin
       },
     ],
     coveredChecklistIds: new Set(),
+    rubricVersion,
+    performedActions: new Set(),
   };
   sessions.set(session.id, session);
   return session;
@@ -617,30 +624,57 @@ export function serializeSession(session: PracticeSessionState) {
     aiMode: session.aiMode,
     messages: session.messages,
     coveredChecklistIds: Array.from(session.coveredChecklistIds),
+    rubricVersion: session.rubricVersion,
   };
 }
 
 export function answerPatient(
   session: PracticeSessionState,
   learnerText: string,
+  actionId?: string,
 ): { message: PracticeMessage; coveredChecklistIds: string[] } {
+  if (session.completedResult) throw new Error("Session is already completed");
+  const assessment = assessmentFor(session.station);
+  const action = actionId ? assessment.actions.find(item => item.id === actionId) : undefined;
+  if (actionId && !action) throw new Error("Unknown clinical action");
+  const text = action?.kind === "question" ? action.label.replace(/^Ask: /, "") : learnerText;
   const learnerMessage: PracticeMessage = {
     id: randomUUID(),
     role: "learner",
-    content: learnerText,
+    content: action?.label ?? learnerText,
     createdAt: new Date(),
   };
   session.messages.push(learnerMessage);
 
-  findChecklistMatches(session.station, learnerText).forEach((id) =>
-    session.coveredChecklistIds.add(id),
-  );
+  const matches = findChecklistMatches(session.station, text);
+  if (session.rubricVersion === "legacy-v1") {
+    matches.forEach(id => session.coveredChecklistIds.add(id));
+  } else {
+    if (!action || action.kind === "question") {
+      matches.forEach(id => {
+        if (assessment.criteria.some(item => item.id === `history-${id}`)) session.coveredChecklistIds.add(`history-${id}`);
+      });
+      if (action?.id.startsWith("question-history-")) {
+        const criterionId = action.id.slice("question-".length);
+        if (assessment.criteria.some(item => item.id === criterionId && item.category === "history")) session.coveredChecklistIds.add(criterionId);
+      }
+    }
+    // Non-history decisions must be explicit structured actions or exact authored
+    // statements. Keywords in a question are not an order, finding or diagnosis.
+    const explicit = action ?? assessment.actions.find(item => item.kind !== "question" && normalizeClinicalText(item.label) === normalizeClinicalText(text));
+    if (explicit) {
+      session.performedActions.add(explicit.id);
+      if (assessment.criteria.some(item => item.id === explicit.id)) session.coveredChecklistIds.add(explicit.id);
+    }
+  }
 
-  const matched = findBestReplyRule(session.station, learnerText);
+  const matched = findBestReplyRule(session.station, text);
   const patientMessage: PracticeMessage = {
     id: randomUUID(),
     role: "patient",
-    content: matched?.text ?? session.station.fallbackReply,
+    content: session.rubricVersion === "clinical-v2" && action && action.kind !== "question"
+      ? `Clinical decision recorded: ${action.label}. No new examination findings or test results are supplied by this action.`
+      : matched?.text ?? session.station.fallbackReply,
     createdAt: new Date(),
   };
   session.messages.push(patientMessage);
@@ -652,10 +686,16 @@ export function answerPatient(
 }
 
 export function completeSession(session: PracticeSessionState) {
+  session.completedResult ??= buildCompletedSession(session);
+  return session.completedResult;
+}
+
+function buildCompletedSession(session: PracticeSessionState) {
   const checklist = session.station.checklist;
-  const scoreBreakdown = buildScoreBreakdown(session);
+  const clinical = session.rubricVersion === "clinical-v2" ? evaluateClinical(session.station, session.coveredChecklistIds, session.performedActions) : undefined;
+  const scoreBreakdown = clinical?.scoreBreakdown ?? buildScoreBreakdown(session);
   const score = scoreBreakdown.reduce((total, item) => total + item.score, 0);
-  const grade = score >= 80 ? "Strong pass" : score >= 60 ? "Pass" : "Keep practicing";
+  const grade = clinical?.criticalErrors.length ? "Safety review required" : score >= 80 ? "Strong pass" : score >= 60 ? "Pass" : "Keep practicing";
   const feedback = checklist.map((item) => {
     const covered = session.coveredChecklistIds.has(item.id);
     return {
@@ -684,6 +724,11 @@ export function completeSession(session: PracticeSessionState) {
     examinerNote:
       "This is a zero-cost local OSCE simulator. The patient follows scripted clinical scenarios and the score is an educational guide, not a validated clinical assessment.",
     aiMode: "practice" as const,
+    rubricVersion: session.rubricVersion,
+    completedAt: new Date().toISOString(),
+    elapsedSeconds: Math.min(session.station.durationMinutes * 60, Math.max(0, Math.floor((Date.now() - session.startedAt.getTime()) / 1000))),
+    ...(clinical ?? {}),
+    ...(clinical?.criticalErrors.length ? { summary: "Review the critical omissions and inappropriate decisions before progressing. The numerical score is formative and does not override the safety concerns listed below." } : {}),
   };
 }
 
@@ -691,6 +736,7 @@ function stripRules(station: Station): PublicStation {
   const { replyRules: _replyRules, fallbackReply: _fallbackReply, checklist, ...publicStation } = station;
   return {
     ...publicStation,
+    assessment: assessmentFor(station),
     checklist: checklist.map(({ keys: _keys, ...item }) => item),
   };
 }

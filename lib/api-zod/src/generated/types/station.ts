@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ClinicalAssessment } from './clinicalAssessment';
 import type { StationChecklistItem } from './stationChecklistItem';
 
 export interface Station {
+  assessment?: ClinicalAssessment;
   id: string;
   subject: string;
   title: string;

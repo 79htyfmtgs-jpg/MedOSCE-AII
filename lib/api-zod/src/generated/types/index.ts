@@ -6,6 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './assessmentCriterion';
+export * from './assessmentCriterionCategory';
+export * from './clinicalAction';
+export * from './clinicalAssessment';
+export * from './clinicalAssessmentRubricVersion';
 export * from './healthStatus';
 export * from './practiceFeedback';
 export * from './practiceFeedbackStatus';
@@ -16,11 +21,14 @@ export * from './practiceMessageResponseAiMode';
 export * from './practiceMessageRole';
 export * from './practiceResults';
 export * from './practiceResultsAiMode';
+export * from './practiceResultsRubricVersion';
 export * from './practiceScore';
 export * from './practiceScoreCategory';
 export * from './practiceSession';
 export * from './practiceSessionAiMode';
 export * from './practiceSessionInput';
+export * from './practiceSessionInputRubricVersion';
+export * from './practiceSessionRubricVersion';
 export * from './station';
 export * from './stationChecklistItem';
 export * from './stationChecklistItemCategory';

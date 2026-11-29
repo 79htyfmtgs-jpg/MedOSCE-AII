@@ -21,6 +21,23 @@ export const HealthCheckResponse = zod.object({
  * @summary List available OSCE stations
  */
 export const ListStationsResponseItem = zod.object({
+  "assessment": zod.object({
+  "rubricVersion": zod.enum(['clinical-v2']),
+  "criteria": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "hint": zod.string(),
+  "category": zod.enum(['history', 'examination', 'reasoning', 'communication']),
+  "weight": zod.number().int(),
+  "critical": zod.boolean()
+})),
+  "actions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "stage": zod.string(),
+  "kind": zod.string()
+}))
+}).optional(),
   "id": zod.string(),
   "subject": zod.string(),
   "title": zod.string(),
@@ -82,6 +99,23 @@ export const GetStationParams = zod.object({
 })
 
 export const GetStationResponse = zod.object({
+  "assessment": zod.object({
+  "rubricVersion": zod.enum(['clinical-v2']),
+  "criteria": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "hint": zod.string(),
+  "category": zod.enum(['history', 'examination', 'reasoning', 'communication']),
+  "weight": zod.number().int(),
+  "critical": zod.boolean()
+})),
+  "actions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "stage": zod.string(),
+  "kind": zod.string()
+}))
+}).optional(),
   "id": zod.string(),
   "subject": zod.string(),
   "title": zod.string(),
@@ -104,12 +138,31 @@ export const GetStationResponse = zod.object({
  * @summary Start a practice session
  */
 export const CreatePracticeSessionBody = zod.object({
+  "rubricVersion": zod.enum(['legacy-v1', 'clinical-v2']).optional(),
   "stationId": zod.string()
 })
 
 export const CreatePracticeSessionResponse = zod.object({
+  "rubricVersion": zod.enum(['legacy-v1', 'clinical-v2']).optional(),
   "id": zod.string(),
   "station": zod.object({
+  "assessment": zod.object({
+  "rubricVersion": zod.enum(['clinical-v2']),
+  "criteria": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "hint": zod.string(),
+  "category": zod.enum(['history', 'examination', 'reasoning', 'communication']),
+  "weight": zod.number().int(),
+  "critical": zod.boolean()
+})),
+  "actions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "stage": zod.string(),
+  "kind": zod.string()
+}))
+}).optional(),
   "id": zod.string(),
   "subject": zod.string(),
   "title": zod.string(),
@@ -150,6 +203,7 @@ export const sendPracticeMessageBodyContentMax = 1000;
 
 
 export const SendPracticeMessageBody = zod.object({
+  "actionId": zod.string().optional(),
   "content": zod.string().min(1).max(sendPracticeMessageBodyContentMax)
 })
 
@@ -173,8 +227,32 @@ export const CompletePracticeSessionParams = zod.object({
 })
 
 export const CompletePracticeSessionResponse = zod.object({
+  "rubricVersion": zod.enum(['legacy-v1', 'clinical-v2']).optional(),
+  "completedAt": zod.coerce.date().optional(),
+  "elapsedSeconds": zod.number().int().optional(),
+  "criticalErrors": zod.array(zod.string()).optional(),
+  "strengths": zod.array(zod.string()).optional(),
+  "improvementAreas": zod.array(zod.string()).optional(),
+  "revisionTopics": zod.array(zod.string()).optional(),
   "sessionId": zod.string(),
   "station": zod.object({
+  "assessment": zod.object({
+  "rubricVersion": zod.enum(['clinical-v2']),
+  "criteria": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "hint": zod.string(),
+  "category": zod.enum(['history', 'examination', 'reasoning', 'communication']),
+  "weight": zod.number().int(),
+  "critical": zod.boolean()
+})),
+  "actions": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "stage": zod.string(),
+  "kind": zod.string()
+}))
+}).optional(),
   "id": zod.string(),
   "subject": zod.string(),
   "title": zod.string(),
