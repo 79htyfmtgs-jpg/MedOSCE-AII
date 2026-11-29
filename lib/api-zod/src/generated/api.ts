@@ -9,6 +9,43 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Optional model availability without exposing server configuration
+ */
+export const GetAssistantStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "state": zod.enum(['disabled', 'unverified', 'ready', 'unavailable']),
+  "provider": zod.enum(['none', 'local-open-model']),
+  "message": zod.string()
+})
+
+
+/**
+ * Accepts categorical signals only. Never accepts learner text, audio, patient facts, scores, URLs or credentials. Clinical content is rendered from authoritative case facts by the application.
+ * @summary Select approved conversational framing or revision priorities
+ */
+export const createAssistantPlanBodySignalsMax = 16;
+
+
+
+export const CreateAssistantPlanBody = zod.object({
+  "caseId": zod.enum(['sim-acs', 'sim-anaphylaxis']),
+  "purpose": zod.enum(['patient', 'examiner']),
+  "signals": zod.array(zod.enum(['polite', 'empathy', 'hostile', 'repeat', 'unknown', 'history', 'examination', 'investigation', 'diagnosis', 'medication', 'procedure', 'identity', 'concern', 'blocked', 'missing-history', 'missing-examination', 'missing-investigation', 'reasoning-error', 'safety-error', 'communication', 'revision'])).max(createAssistantPlanBodySignalsMax)
+})
+
+export const createAssistantPlanResponseFocusMax = 8;
+
+
+
+export const CreateAssistantPlanResponse = zod.object({
+  "style": zod.enum(['brief', 'warm', 'concerned']),
+  "focus": zod.array(zod.enum(['history', 'examination', 'investigation', 'reasoning', 'safety', 'communication', 'revision'])).max(createAssistantPlanResponseFocusMax),
+  "source": zod.enum(['model', 'deterministic']),
+  "notice": zod.string()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

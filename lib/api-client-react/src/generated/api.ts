@@ -20,6 +20,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AssistantFailure,
+  AssistantPlan,
+  AssistantPlanInput,
+  AssistantStatus,
   HealthStatus,
   PracticeMessageInput,
   PracticeMessageResponse,
@@ -56,6 +60,172 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetAssistantStatusUrl = () => {
+
+
+
+
+  return `/api/assistant/status`
+}
+
+/**
+ * @summary Optional model availability without exposing server configuration
+ */
+export const getAssistantStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<AssistantStatus> => {
+
+  return customFetch<AssistantStatus>(getGetAssistantStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAssistantStatusQueryKey = () => {
+    return [
+    `/api/assistant/status`
+    ] as const;
+    }
+
+
+export const getGetAssistantStatusQueryOptions = <TData = Awaited<ReturnType<typeof getAssistantStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAssistantStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAssistantStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAssistantStatus>>> = ({ signal }) => getAssistantStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAssistantStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAssistantStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getAssistantStatus>>>
+export type GetAssistantStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Optional model availability without exposing server configuration
+ */
+
+export function useGetAssistantStatus<TData = Awaited<ReturnType<typeof getAssistantStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAssistantStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAssistantStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAssistantPlanUrl = () => {
+
+
+
+
+  return `/api/assistant/plan`
+}
+
+/**
+ * Accepts categorical signals only. Never accepts learner text, audio, patient facts, scores, URLs or credentials. Clinical content is rendered from authoritative case facts by the application.
+ * @summary Select approved conversational framing or revision priorities
+ */
+export const createAssistantPlan = async (assistantPlanInput: AssistantPlanInput, options?: Parameters<typeof customFetch>[1]): Promise<AssistantPlan> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AssistantPlan>(getCreateAssistantPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(assistantPlanInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAssistantPlanMutationKey = () => ['createAssistantPlan'] as const;
+
+export const getCreateAssistantPlanMutationOptions = <TError = ErrorType<AssistantFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAssistantPlan>>, TError,CreateAssistantPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAssistantPlan>>, TError,CreateAssistantPlanMutationVariables, TContext> => {
+
+const mutationKey = getCreateAssistantPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAssistantPlan>>, CreateAssistantPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAssistantPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAssistantPlanMutationResult = NonNullable<Awaited<ReturnType<typeof createAssistantPlan>>>
+    export type CreateAssistantPlanMutationBody = BodyType<AssistantPlanInput>
+    export type CreateAssistantPlanMutationError = ErrorType<AssistantFailure>
+    export type CreateAssistantPlanMutationVariables = {data: BodyType<AssistantPlanInput>}
+
+    /**
+ * @summary Select approved conversational framing or revision priorities
+ */
+export const useCreateAssistantPlan = <TError = ErrorType<AssistantFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAssistantPlan>>, TError,CreateAssistantPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAssistantPlan>>,
+        TError,
+        CreateAssistantPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAssistantPlanMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 

@@ -5,6 +5,123 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AssistantFailure {
+  error: string;
+}
+
+export type AssistantSignal = typeof AssistantSignal[keyof typeof AssistantSignal];
+
+
+export const AssistantSignal = {
+  polite: 'polite',
+  empathy: 'empathy',
+  hostile: 'hostile',
+  repeat: 'repeat',
+  unknown: 'unknown',
+  history: 'history',
+  examination: 'examination',
+  investigation: 'investigation',
+  diagnosis: 'diagnosis',
+  medication: 'medication',
+  procedure: 'procedure',
+  identity: 'identity',
+  concern: 'concern',
+  blocked: 'blocked',
+  'missing-history': 'missing-history',
+  'missing-examination': 'missing-examination',
+  'missing-investigation': 'missing-investigation',
+  'reasoning-error': 'reasoning-error',
+  'safety-error': 'safety-error',
+  communication: 'communication',
+  revision: 'revision',
+} as const;
+
+export type AssistantPlanInputCaseId = typeof AssistantPlanInputCaseId[keyof typeof AssistantPlanInputCaseId];
+
+
+export const AssistantPlanInputCaseId = {
+  'sim-acs': 'sim-acs',
+  'sim-anaphylaxis': 'sim-anaphylaxis',
+} as const;
+
+export type AssistantPlanInputPurpose = typeof AssistantPlanInputPurpose[keyof typeof AssistantPlanInputPurpose];
+
+
+export const AssistantPlanInputPurpose = {
+  patient: 'patient',
+  examiner: 'examiner',
+} as const;
+
+export interface AssistantPlanInput {
+  caseId: AssistantPlanInputCaseId;
+  purpose: AssistantPlanInputPurpose;
+  /** @maxItems 16 */
+  signals: AssistantSignal[];
+}
+
+export type AssistantStatusState = typeof AssistantStatusState[keyof typeof AssistantStatusState];
+
+
+export const AssistantStatusState = {
+  disabled: 'disabled',
+  unverified: 'unverified',
+  ready: 'ready',
+  unavailable: 'unavailable',
+} as const;
+
+export type AssistantStatusProvider = typeof AssistantStatusProvider[keyof typeof AssistantStatusProvider];
+
+
+export const AssistantStatusProvider = {
+  none: 'none',
+  'local-open-model': 'local-open-model',
+} as const;
+
+export interface AssistantStatus {
+  configured: boolean;
+  state: AssistantStatusState;
+  provider: AssistantStatusProvider;
+  message: string;
+}
+
+export type AssistantPlanStyle = typeof AssistantPlanStyle[keyof typeof AssistantPlanStyle];
+
+
+export const AssistantPlanStyle = {
+  brief: 'brief',
+  warm: 'warm',
+  concerned: 'concerned',
+} as const;
+
+export type AssistantPlanFocusItem = typeof AssistantPlanFocusItem[keyof typeof AssistantPlanFocusItem];
+
+
+export const AssistantPlanFocusItem = {
+  history: 'history',
+  examination: 'examination',
+  investigation: 'investigation',
+  reasoning: 'reasoning',
+  safety: 'safety',
+  communication: 'communication',
+  revision: 'revision',
+} as const;
+
+export type AssistantPlanSource = typeof AssistantPlanSource[keyof typeof AssistantPlanSource];
+
+
+export const AssistantPlanSource = {
+  model: 'model',
+  deterministic: 'deterministic',
+} as const;
+
+export interface AssistantPlan {
+  style: AssistantPlanStyle;
+  /** @maxItems 8 */
+  focus: AssistantPlanFocusItem[];
+  source: AssistantPlanSource;
+  notice: string;
+}
+
 export interface HealthStatus {
   status: string;
 }

@@ -45,4 +45,6 @@ export type SimAttempt = {
   penalties: { key: string; label: string; domain: Domain; points: number; critical: boolean }[];
   treatmentAt?: number; provisional?: string; finalDiagnosis?: string; differentials: string[];
   events: EncounterEvent[]; readings: { at: number; vitals: Vitals }[]; result?: SimResult;
+  /** Optional for backwards compatibility; absent in historical attempts. */
+  conversation?: import('./patient').PatientTurn[];
 };

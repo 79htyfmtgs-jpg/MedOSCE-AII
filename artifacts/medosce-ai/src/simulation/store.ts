@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { getSimCase } from './cases';
 import { administerMedication, advanceSimulation, createSimulation, finishSimulation, performAction, recordDiagnosis } from './engine';
 import type { SimAttempt } from './types';
+import { patientReply, validPlan } from './patient';
+import type { AssistantPlan } from '@workspace/api-client-react';
 
 export const SIM_STORAGE_KEY = 'medosce-clinical-simulator-v1';
 const vitalsSchema = z.object({ hr: z.number().finite(), sbp: z.number().finite(), dbp: z.number().finite(), rr: z.number().finite(), spo2: z.number().min(0).max(100), temperature: z.number().finite() });
@@ -15,6 +17,11 @@ const attemptSchema = z.object({
   treatmentAt: z.number().nonnegative().optional(), provisional: z.string().optional(), finalDiagnosis: z.string().optional(),
   events: z.array(z.object({ id: z.number(), at: z.number(), label: z.string(), response: z.string(), kind: z.enum(['action','medication','diagnosis','system']), correct: z.boolean(), actionId: z.string().optional() })),
   readings: z.array(z.object({ at: z.number(), vitals: vitalsSchema })),
+  conversation: z.array(z.object({
+    id: z.string(), at: z.number().nonnegative(), input: z.string().min(1).max(1200), response: z.string().max(5000),
+    factIds: z.array(z.string()).max(4), actionIds: z.array(z.string()).max(4),
+    style: z.enum(['brief','warm','concerned']), source: z.enum(['model','deterministic']), mode: z.enum(['text','voice']),
+  })).max(200).optional(),
   result: z.object({
     score: z.number().min(0).max(100), passed: z.boolean(), outcome: z.string(), completedAt: z.string().datetime(),
     caseVersion: z.string(), rubricVersion: z.literal('clinsim-v1'),
@@ -102,6 +109,25 @@ export const diagnoseSimulation = (id: string, value: string, kind: 'provisional
 export const waitSimulation = (id: string, seconds = 30) => mutate(id, a => a.running ? advanceSimulation(scenarioFor(a), a, seconds, new Date().toISOString()) : a);
 export const finishSavedSimulation = (id: string, now = Date.now()) => mutate(id, a => finishSimulation(scenarioFor(a), a, new Date(now).toISOString()), now);
 
+/** Questions use the SAME engine transition as ASK buttons. Plans contain no
+ * facts or action IDs. Recompute the answer in the atomic storage mutation. */
+export function recordPatientTurn(id: string, turnId: string, input: string, plan: AssistantPlan, mode: 'text' | 'voice') {
+  return mutate(id, a => {
+    if (!a.running || a.result) throw new Error('Resume an active encounter before submitting a patient question.');
+    const c = scenarioFor(a);
+    if (!input.trim() || input.length > 1200 || !validPlan(plan)) throw new Error('Invalid patient question or response plan.');
+    const conversation = a.conversation ?? [];
+    if (conversation.some(t=>t.id === turnId)) return a;
+    if (conversation.length >= 200) throw new Error('This encounter has reached its 200-turn limit. Finish and review it, or start a new encounter.');
+    const reply = patientReply(c, input, conversation, plan.style);
+    let next = a;
+    for (const action of reply.actionIds) next = performAction(c, next, action);
+    return { ...next, conversation: [...conversation, { id: turnId, at: a.elapsed, input: input.trim(),
+      response: reply.response, factIds: reply.facts.map(f=>f.id), actionIds: reply.actionIds,
+      style: plan.style, source: plan.source, mode }] };
+  });
+}
+
 export function simulationSummary(s = state) {
   const attempts = Object.values(s.attempts);
   const done = attempts.filter(a => a.result);
@@ -142,6 +168,7 @@ export function encounterReport(a: SimAttempt) {
     r ? `Overall: ${r.score}/100 | ${r.passed ? 'PASS' : 'NOT PASSED'}\nOutcome: ${r.outcome}` : 'Attempt not completed.',
     ...(r ? [`Initial observations: ${formatVitals(r.initialVitals)}`, `Final observations: ${formatVitals(r.finalVitals)}`, 'Domain scores', ...r.domains.map(d=>`${d.label}: ${d.score}/${d.max}`), 'Completed actions', ...r.completed, 'Missed actions', ...r.missed, 'Critical safety errors', ...r.criticalErrors, 'Clinical reasoning', r.reasoning, 'Recommended learning', ...r.recommendations] : []),
     'Encounter timeline', ...a.events.map(e=>`[${e.at}s] ${e.correct?'RECORDED':'REVIEW'} ${e.label}\n${e.response}`),
+    ...(a.conversation?.length ? ['Patient conversation (fictional, device-local)', ...a.conversation.map(t=>`[${t.at}s; ${t.mode}; ${t.source}] Student: ${t.input}\nPatient: ${t.response}`)] : []),
     'Educational only. Simplified deterministic trajectories are not predictions of real patient responses. Not for real-patient treatment. Requires qualified clinical and local-guideline review.',
   ].join('\n');
 }

@@ -15,6 +15,49 @@ tags:
   - name: practice
     description: Practice sessions and assessment
 paths:
+  /assistant/status:
+    get:
+      operationId: getAssistantStatus
+      tags: [assistant]
+      summary: Optional model availability without exposing server configuration
+      responses:
+        "200":
+          description: Model configuration state, not a promise of free inference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantStatus"
+  /assistant/plan:
+    post:
+      operationId: createAssistantPlan
+      tags: [assistant]
+      summary: Select approved conversational framing or revision priorities
+      description: Accepts categorical signals only. Never accepts learner text, audio, patient facts, scores, URLs or credentials. Clinical content is rendered from authoritative case facts by the application.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantPlanInput"
+      responses:
+        "200":
+          description: Validated plan or deterministic fallback
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantPlan"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantFailure"
+        "429":
+          description: Request limit reached; use deterministic conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantFailure"
   /healthz:
     get:
       operationId: healthCheck
@@ -142,6 +185,64 @@ paths:
           description: Practice session not found
 components:
   schemas:
+    AssistantFailure:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    AssistantSignal:
+      type: string
+      enum: [polite, empathy, hostile, repeat, unknown, history, examination, investigation, diagnosis, medication, procedure, identity, concern, blocked, missing-history, missing-examination, missing-investigation, reasoning-error, safety-error, communication, revision]
+    AssistantPlanInput:
+      type: object
+      additionalProperties: false
+      required: [caseId, purpose, signals]
+      properties:
+        caseId:
+          type: string
+          enum: [sim-acs, sim-anaphylaxis]
+        purpose:
+          type: string
+          enum: [patient, examiner]
+        signals:
+          type: array
+          maxItems: 16
+          items:
+            $ref: "#/components/schemas/AssistantSignal"
+    AssistantStatus:
+      type: object
+      required: [configured, state, provider, message]
+      properties:
+        configured:
+          type: boolean
+        state:
+          type: string
+          enum: [disabled, unverified, ready, unavailable]
+        provider:
+          type: string
+          enum: [none, local-open-model]
+        message:
+          type: string
+    AssistantPlan:
+      type: object
+      additionalProperties: false
+      required: [style, focus, source, notice]
+      properties:
+        style:
+          type: string
+          enum: [brief, warm, concerned]
+        focus:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            enum: [history, examination, investigation, reasoning, safety, communication, revision]
+        source:
+          type: string
+          enum: [model, deterministic]
+        notice:
+          type: string
     HealthStatus:
       type: object
       properties:
