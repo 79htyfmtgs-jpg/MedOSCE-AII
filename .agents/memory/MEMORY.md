@@ -1,2 +1,3 @@
 - [Generated client compiler libs](generated-client-compiler-libs.md) — generated fetch clients may require DOM iterable types in their package tsconfig.
 - [Clinical intent matching](clinical-intent-matching.md) — normalize questions, use word boundaries, and rank multi-word intents before short clinical stems.
+- [MedOSCE station-library expansion](station-library-expansion.md) — keep the original six intact, target 100 unique stations, and release new runnable content in batches of ten.
