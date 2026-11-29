@@ -14,6 +14,8 @@ import Flashcards from '@/pages/flashcards';
 import QuestionBank from '@/pages/question-bank';
 import MyLearning from '@/pages/my-learning';
 import Analytics from '@/pages/analytics';
+import Simulator from '@/pages/simulator';
+import SimulationEncounter from '@/pages/simulation-encounter';
 import { Achievements, Help, LegacyPractice, LegacyResults, SettingsPage } from '@/pages/misc';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -31,6 +33,8 @@ function Router() {
           <Route path="/results" component={LegacyResults} />
           <Route path="/results/:id" component={Results} />
           <Route path="/clinical-cases" component={ClinicalCases} />
+          <Route path="/simulator" component={Simulator} />
+          <Route path="/simulator/:id" component={SimulationEncounter} />
           <Route path="/flashcards" component={Flashcards} />
           <Route path="/question-bank" component={QuestionBank} />
           <Route path="/my-learning" component={MyLearning} />

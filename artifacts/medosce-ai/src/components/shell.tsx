@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { Link, useLocation } from 'wouter';
 import {
   Award, BarChart3, Bell, BookOpenCheck, ChevronLeft, ChevronRight, CircleHelp, GraduationCap, Layers,
-  LayoutDashboard, ListChecks, Menu, Search, Settings, Stethoscope, UserRound, X, FolderHeart,
+  LayoutDashboard, ListChecks, Menu, Search, Settings, Stethoscope, UserRound, X, FolderHeart, MonitorDot,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useListStationLibrary, getListStationLibraryQueryKey } from '@workspace/api-client-react';
@@ -10,12 +10,14 @@ import { update, useLearner } from '@/lib/store';
 import { notifications } from '@/lib/derived';
 import { CASES } from '@/content/cases';
 import { FLASH_DECKS } from '@/content/flashcards';
+import { SIM_CASES } from '@/simulation/cases';
 import { StorageBanner } from './kit';
 
 export const NAV: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/osce', label: 'OSCE Practice', icon: Stethoscope },
   { href: '/clinical-cases', label: 'Clinical Cases', icon: FolderHeart },
+  { href: '/simulator', label: 'Clinical Simulator', icon: MonitorDot },
   { href: '/flashcards', label: 'Flashcards', icon: Layers },
   { href: '/question-bank', label: 'Question Bank', icon: ListChecks },
   { href: '/my-learning', label: 'My Learning', icon: GraduationCap },
@@ -30,6 +32,7 @@ titles['/help'] = 'Help and support';
 function crumbs(path: string): { label: string; href?: string }[] {
   if (path.startsWith('/practice')) return [{ label: 'OSCE Practice', href: '/osce' }, { label: 'Station workspace' }];
   if (path.startsWith('/results')) return [{ label: 'OSCE Practice', href: '/osce' }, { label: 'Examiner feedback' }];
+  if (path.startsWith('/simulator/')) return [{ label: 'Clinical Simulator', href: '/simulator' }, { label: 'Encounter' }];
   return [{ label: titles[path] ?? 'Page' }];
 }
 
@@ -131,6 +134,7 @@ function GlobalSearch() {
     NAV.forEach((n) => n.label.toLowerCase().includes(t) && r.push({ label: n.label, sub: 'Page', href: n.href }));
     (stations.data ?? []).forEach((s) => `${s.title} ${s.subject} ${s.subjectGroup}`.toLowerCase().includes(t) && r.push({ label: s.title, sub: `Station · ${s.subject}`, href: `/osce?q=${encodeURIComponent(s.title)}` }));
     CASES.forEach((c) => `${c.title} ${c.subject}`.toLowerCase().includes(t) && r.push({ label: c.title, sub: `Case · ${c.subject}`, href: `/clinical-cases?case=${c.id}` }));
+    SIM_CASES.forEach((c) => `${c.id} ${c.title} ${c.specialty} ${c.patient.complaint} ${c.objectives.join(' ')} simulator`.toLowerCase().includes(t) && r.push({ label: c.title, sub: `Simulator · ${c.specialty}`, href: '/simulator' }));
     FLASH_DECKS.forEach((d) => `${d.title} ${d.subject}`.toLowerCase().includes(t) && r.push({ label: d.title, sub: 'Flashcard deck', href: `/flashcards?deck=${d.id}` }));
     return r.slice(0, 8);
   }, [q, stations.data]);
@@ -140,7 +144,7 @@ function GlobalSearch() {
       <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
         onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) go(results[0].href); }}
-        placeholder="Search stations, cases, decks" aria-label="Search" data-testid="input-global-search"
+        placeholder="Search stations, cases, simulator, decks" aria-label="Search" data-testid="input-global-search"
         className="h-10 w-full rounded-xl border border-border bg-muted/50 pl-9 pr-3 text-sm outline-none focus:border-primary/50 focus:bg-card" />
       {open && q.trim() && (
         <div className="absolute left-0 right-0 top-12 z-50 overflow-hidden rounded-xl border border-border bg-popover shadow-lg" role="listbox">

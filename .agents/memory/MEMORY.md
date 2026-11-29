@@ -2,3 +2,4 @@
 - [Clinical intent matching](clinical-intent-matching.md) — normalize questions, use word boundaries, and rank multi-word intents before short clinical stems.
 - [MedOSCE station-library expansion](station-library-expansion.md) — keep the original six intact, target 100 unique stations, and release new runnable content in batches of ten.
 - [Premium platform direction](premium-platform-direction.md) — redesign within the existing app; use real saved learning data, restrained teal/gold styling, and no paid AI dependencies.
+- [Clinical simulator direction](clinical-simulator-direction.md) — separate learning environments, deterministic fictional cases, no copied ClinSim content or unsupported clinical-validation claims.

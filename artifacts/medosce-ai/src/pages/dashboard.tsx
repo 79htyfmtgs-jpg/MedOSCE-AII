@@ -1,3 +1,4 @@
+import { SimProgressCard } from '@/components/simulation/sim-ui';
 import { Link } from 'wouter';
 import { ArrowRight, Award, Clock3, Flame, FolderHeart, Layers, ListChecks, Stethoscope, Target, TrendingUp } from 'lucide-react';
 import { completedAttempts, formatDuration, lastNDays, streak, totalSeconds, useLearner } from '@/lib/store';
@@ -128,6 +129,7 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+      <SimProgressCard />
     </div>
   );
 }

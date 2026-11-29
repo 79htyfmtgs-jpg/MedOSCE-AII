@@ -1,3 +1,4 @@
+import { SimProgressCard } from '@/components/simulation/sim-ui';
 import { BarChart3, Clock3, Stethoscope, Target } from 'lucide-react';
 import { Bar, Empty, LinkBtn, PageHeader, Stat } from '@/components/kit';
 import { completedAttempts, formatDuration, lastNDays, totalSeconds, useLearner } from '@/lib/store';
@@ -91,6 +92,7 @@ export default function Analytics() {
           </ul>
         </div>
       </section>
+      <SimProgressCard detailed />
     </div>
   );
 }
