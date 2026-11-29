@@ -13,6 +13,8 @@ Start with a small number of thoroughly tested authored cases rather than claimi
 
 Preserve existing routes, stations, records, authentication and storage architecture. Guest/device-local progress is acceptable; no mandatory paid APIs, AI services or unnecessary dependencies.
 
+Optional AI additions must preserve deterministic buttons and operate only within a case-scoped fact allowlist. Keep model configuration server-side; reject generated clinical facts and let the simulation engine remain the only authority for scores, vitals, decisions and results. Voice recognition is browser/provider-dependent and needs explicit microphone disclosure, editable transcripts and a text fallback.
+
 **Why:** these are explicit standing constraints in the user's advanced clinical simulation brief.
 
 **How to apply:** use these rules when expanding simulator content, state transitions, clinical protocols, assessments and reports. Keep fictional teaching parameters distinct from sourced guideline recommendations and qualified clinical review.

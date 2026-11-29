@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from 'wouter';
 import { AlertTriangle, CheckCircle2, Clock3, Download, FlagTriangleRight, Hourglass, Pause, Play, RotateCcw, Square, XCircle } from 'lucide-react';
 import { Bar, Btn, Chip, Disclaimer, Empty } from '@/components/kit';
 import { Confirm, PatientMonitor, VitalTrends, clock, errText } from '@/components/simulation/sim-ui';
+import { EducationalFeedback } from '@/components/simulation/educational-feedback';
+import { PatientConversation, TranscriptReadOnly } from '@/components/simulation/patient-conversation';
 import { getSimCase } from '@/simulation/cases';
 import { currentVitals, patientStatus } from '@/simulation/engine';
 import {
@@ -105,7 +107,10 @@ export default function SimulationEncounter() {
             <div className="p-4 md:p-5" role="tabpanel">
               {tab === 'DIAGNOSIS' ? <DiagnosisPanel c={c} a={attempt} live={running} run={run} id={id} />
                 : tab === 'DRUGS' ? <DrugsPanel c={c} a={attempt} live={running} run={run} id={id} />
-                : <ActionPanel c={c} a={attempt} tab={tab} live={running} run={run} id={id} />}
+                : tab === 'ASK' ? <>
+                  <PatientConversation key={attempt.id} c={c} attempt={attempt} live={running} />
+                  <ActionPanel c={c} a={attempt} tab={tab} live={running} run={run} id={id} />
+                </> : <ActionPanel c={c} a={attempt} tab={tab} live={running} run={run} id={id} />}
             </div>
           </section>
           <Timeline a={attempt} />
@@ -343,6 +348,9 @@ function Debrief({ attempt, c, onRestart, error }: { attempt: SimAttempt; c?: Si
         {list('Critical safety errors', r.criticalErrors, 'bad', 'list-critical')}
         {list('Recommended learning', r.recommendations, 'plain', 'list-recommendations')}
       </div>
+
+      {c && <EducationalFeedback c={c} attempt={attempt} />}
+      {attempt.conversation?.length ? <TranscriptReadOnly attempt={attempt} patientName={c?.patient.name} /> : null}
 
       <section className="surface p-5">
         <p className="eyebrow">Clinical reasoning</p>

@@ -11,7 +11,8 @@
     "test:medosce:assessment": "node scripts/test-medosce-assessment.mjs",
     "test:medosce:store": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/lib/store.test.ts",
     "test:medosce:timer": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/lib/station-timer.test.ts",
-    "test:medosce:simulation": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/simulation/engine.test.ts && pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/simulation/store.test.ts"
+    "test:medosce:simulation": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/simulation/engine.test.ts && pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/simulation/store.test.ts",
+    "test:medosce:phase3": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/simulation/patient.test.ts && pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/src/lib/assistant/provider.test.ts"
   },
   "private": true,
   "dependencies": {

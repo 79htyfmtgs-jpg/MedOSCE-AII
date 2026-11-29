@@ -30,8 +30,8 @@ export function validateModelPlan(value: unknown, input: PlanInput): Pick<Assist
 export function createOllamaProvider(config: { url: string; model: string; token?: string }, fetcher: typeof fetch = fetch): PlanProvider {
   const url = new URL(config.url);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (url.username || url.password || url.search || url.hash ||
-      (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) || !config.model.trim()) throw new Error('Invalid private model configuration');
+  if (url.username || url.password || url.search || url.hash || url.pathname !== '/' || !loopback ||
+      !['http:', 'https:'].includes(url.protocol) || !config.model.trim()) throw new Error('Only a loopback-hosted private model is permitted');
   const endpoint = `${url.toString().replace(/\/$/, '')}/api/chat`;
   return {
     async plan(input, signal) {

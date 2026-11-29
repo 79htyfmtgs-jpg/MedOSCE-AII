@@ -74,18 +74,26 @@ export function patientReply(c: SimCase, input: string, previous: PatientTurn[] 
   const family = /\b(family|father|mother|parents|siblings|brother|sister)\b/.test(q);
   if (/\b(your name|tell me your name|who are you|how old|your age)\b/.test(q)) ids.push('identity');
   if (/\b(what|any|are you|do you|tell me)\b.*\b(worried|worries|concerns|scared|frightened|expecting|expectations)\b/.test(q)) ids.push('concern');
-  if (/\b(what (?:is|s|has been) (?:troubling|bothering)|what brings|brought you|main (?:problem|symptom|complaint)|what (?:is|s) happening|how (?:are you feeling|do you feel)|tell me about (?:the|your) (?:pain|symptoms|problem)|describe (?:the|your) (?:pain|symptoms)|where (?:is|s|does) (?:the|your) (?:pain|pressure)|what (?:does|is) (?:the|your) (?:pain|pressure).*(?:feel|like)|chest pain feel)\b/.test(q)) ids.push('complaint');
-  if (/\b(when|how long|how suddenly)\b.*\b(pain|pressure|symptoms|it|this|start|began|begin|happen|meal|eating)\b|\b(does|did|has)\b.*\b(pain|it|pressure)\b.*\b(spread|radiate|travel)\b|\b(radiation|what were you doing|what happened (?:just )?before)\b/.test(q) && !/\b(bus|train|movie|film|game|school|shift|meeting)\b/.test(q)) ids.push('onset');
+  if (/\b(what (?:is|s|has been) (?:troubling|bothering)|what brings|brought you|main (?:problem|symptom|complaint)|what (?:is|s) happening|how (?:are you feeling|do you feel)|tell me about (?:(?:the|your) )?(?:chest )?(?:pain|pressure|symptoms|problem)|describe (?:the|your) (?:chest )?(?:pain|symptoms)|where (?:is|s|does) (?:the|your) (?:chest )?(?:pain|pressure)|what (?:does|is) (?:the|your) (?:chest )?(?:pain|pressure).*(?:feel|like)|chest pain feel)\b/.test(q)) ids.push('complaint');
+  const symptomContext = /\b(pain|pressure|symptoms|chest|meal|reaction|allergic|it began|it started|this began|this started)\b/.test(q);
+  const asksOnset = /\b(when|how long|how suddenly)\b.*\b(pain|pressure|symptoms|start|started|began|begin|happen|meal|eating|reaction)\b/.test(q) ||
+    /\b(does|did|has)\b.*\b(pain|pressure)\b.*\b(spread|radiate|travel)\b/ .test(q) ||
+    /\b(radiation|what were you doing|what happened (?:just )?before)\b/.test(q) && symptomContext ||
+    /\bwhen\b.*\b(it|this)\b.*\b(start|started|began|begin)\b/.test(q) && symptomContext;
+  if (asksOnset && !/\b(bus|train|movie|film|game|school|shift|meeting)\b/.test(q)) ids.push('onset');
   if (/\b(other|associated|accompanying)\b.*\bsymptoms\b|\b(sweat|sweating|sweaty|nausea|nauseous|sick|breathless|shortness of breath|difficulty breathing)\b/.test(q) && !family) ids.push(c.id === 'sim-anaphylaxis' && /\b(breathless|shortness of breath|difficulty breathing)\b/.test(q) ? 'complaint' : 'associated');
   if (c.id === 'sim-anaphylaxis' && /\b(rash|hives|itchy|itching|swelling|swollen|vomit|vomiting|stomach cramps|abdominal)\b/.test(q) && !family) ids.push('associated');
   const risk = /\b(risk factors|cardiovascular risk|previous heart (?:problems|disease)|heart problems before)\b/.test(q) ||
     c.id === 'sim-anaphylaxis' && /\b(intensive care|emergency care|auto injector|epipen|adrenaline.*today)\b/.test(q);
   if (risk && !family) ids.push('risks');
-  if (!risk && !family && /\b(past medical|medical history|medical conditions|health problems|other illnesses|any (?:illnesses|conditions)|have (?:you (?:ever )?had|you got|you been diagnosed with)|do you (?:have|suffer from))\b/.test(q) &&
-      /\b(medical|health|illness|conditions|diabetes|hypertension|blood pressure|asthma|reaction)\b/.test(q)) ids.push('past');
-  if (!family && /\b(medicines|medications|medication|tablets|pills|drugs|metformin|amlodipine|inhaler|beta blockers|viagra|sildenafil|tadalafil)\b/.test(q) &&
-      /\b(take|taking|use|using|regular|current|medication history|medicines|medications|tablets|pills)\b/.test(q)) ids.push('medicines');
-  if (!family && /\b(allergy|allergies|allergic|bleeding|blood thinner|black stools|blood in (?:your )?stool)\b/.test(q)) ids.push('allergies');
+  if (!risk && !family && /\b(past medical|medical history|medical conditions|health problems|other illnesses|previous (?:severe )?(?:allergic )?reactions?|any (?:illnesses|conditions)|have (?:you (?:ever )?had|you got|you (?:ever been )?diagnosed with)|do you (?:have|suffer from))\b/.test(q) &&
+      /\b(medical|health|illness|conditions|diabetes|hypertension|blood pressure|heart disease|heart problems|asthma|reactions?)\b/.test(q)) ids.push('past');
+  if (!family && !/\ballerg(?:y|ies|ic)\b/.test(q) && /\b(medicines|medications|medication|tablets|pills|drugs|aspirin|metformin|amlodipine|inhaler|beta blockers|viagra|sildenafil|tadalafil)\b/.test(q) &&
+      /\b(take|taken|taking|use|used|using|regular|current|medication history|medicines|medications|tablets|pills)\b/.test(q)) ids.push('medicines');
+  const asksAllergyOrBleeding = c.id === 'sim-acs'
+    ? /\b(aspirin allergy|allerg(?:y|ic) to aspirin|bleeding|blood thinner|black stools|blood in (?:your )?stool|stomach ulcer|gastrointestinal bleed)\b/.test(q)
+    : /\b(allergy|allergies|allergic|nuts|peanuts|trigger|reaction)\b/.test(q);
+  if (!family && asksAllergyOrBleeding) ids.push('allergies');
   if (family && /\b(heart|medical|health|history|disease|allergy|allergies|hay fever|illness)\b/.test(q)) ids.push('family');
   if (c.id === 'sim-acs' && /\b(smoke|smoking|tobacco|cigarettes|alcohol|drinking alcohol|do you drink)\b/.test(q) && !/\b(water|coffee|tea|juice|breakfast)\b/.test(q) && !family) ids.push('social');
   if (c.id === 'sim-anaphylaxis' && /\b(where were you|where did (?:it|this) happen|who (?:is|was|are you) with|anyone with you|friend|support with you)\b/.test(q)) ids.push('social');

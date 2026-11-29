@@ -24,6 +24,12 @@ router.get('/assistant/status', (_req, res) => {
 });
 router.post('/assistant/plan', async (req, res): Promise<void> => {
   res.set('Cache-Control', 'no-store');
+  const origin = req.get('origin');
+  if (origin) {
+    try {
+      if (new URL(origin).host !== req.get('host')) { res.status(403).json({ error: 'Cross-origin assistant requests are not allowed.' }); return; }
+    } catch { res.status(403).json({ error: 'Invalid request origin.' }); return; }
+  }
   if (!limits.allow(req.ip ?? req.socket.remoteAddress ?? 'unknown')) {
     res.status(429).json({ error: 'Assistant request limit reached. Deterministic conversation remains available.' }); return;
   }
