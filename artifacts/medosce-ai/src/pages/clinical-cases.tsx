@@ -9,45 +9,111 @@ import { useActiveTimer } from '@/lib/use-active-timer';
 const SUBJECTS = ['All', ...Array.from(new Set(CASES.map((c) => c.subject)))];
 const LEVELS = ['All', 'Foundation', 'Intermediate', 'Advanced'];
 
-function Section({ title, items }: { title: string; items: string[] }) {
+type InvStatus = 'available' | 'pending' | 'not-supplied';
+/** Conservative: only authored wording decides. A requested test is not a pending result. */
+function classifyInvestigation(text: string): InvStatus {
+  if (/\b(no|not)\b[^.]*\b(result|tracing|finding|value|radiograph)s?\b[^.]*\b(supplied|available|provided)\b|\bnot supplied\b/i.test(text)) return 'not-supplied';
+  if (/\b(pending|awaited|awaiting result|result to follow)\b/i.test(text)) return 'pending';
+  if (/\b(show|shows|showed|reveal|revealed|result|level|measured|demonstrat|value of)\b/i.test(text) && !/\b(request|required|order|guided by|selected)\b/i.test(text)) return 'available';
+  return 'not-supplied';
+}
+const INV_META: Record<InvStatus, { label: string; tone: 'success' | 'warning' | 'muted' }> = {
+  available: { label: 'Result available', tone: 'success' },
+  pending: { label: 'Pending result', tone: 'warning' },
+  'not-supplied': { label: 'Result not supplied', tone: 'muted' },
+};
+
+function Section({ title, items, testId }: { title: string; items: string[]; testId?: string }) {
   return (
-    <section className="surface p-5">
-      <h3 className="text-sm font-semibold text-primary">{title}</h3>
+    <section className="surface p-4" data-testid={testId}>
+      <h3 className="eyebrow">{title}</h3>
       <ul className="mt-2 space-y-1.5 text-sm leading-6">{items.map((i, n) => <li key={n} className="flex gap-2"><span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-[hsl(var(--gold))]" />{i}</li>)}</ul>
     </section>
   );
 }
 
+type Draft = { differential: string; reasoning: string; submitted?: boolean };
+const draftKey = (id: string) => `medosce.case-reasoning.${id}`;
+function readDraft(id: string): Draft {
+  try { const v = JSON.parse(localStorage.getItem(draftKey(id)) ?? 'null'); if (v && typeof v === 'object') return { differential: String(v.differential ?? ''), reasoning: String(v.reasoning ?? ''), submitted: Boolean(v.submitted) }; } catch { /* ignore corrupt draft */ }
+  return { differential: '', reasoning: '' };
+}
+
 function CaseView({ c, onBack }: { c: ClinicalCase; onBack: () => void }) {
   const { state } = useLearner();
-  const [revealed, setRevealed] = useState(false);
+  const [d, setD] = useState<Draft>(() => readDraft(c.id));
+  const [storageError, setStorageError] = useState(false);
   useActiveTimer('cases', true);
   useEffect(() => { update((s) => { if (!s.cases[c.id]) s.cases[c.id] = { openedAt: new Date().toISOString() }; }); }, [c.id]);
+  useEffect(() => {
+    try { localStorage.setItem(draftKey(c.id), JSON.stringify(d)); setStorageError(false); }
+    catch { setStorageError(true); }
+  }, [c.id, d]);
   const done = Boolean(state.cases[c.id]?.completedAt);
+  const revealed = Boolean(d.submitted) || done;
+  const ready = d.differential.trim().length >= 3 && d.reasoning.trim().length >= 10;
+  const inv = c.investigations.map((t) => ({ t, s: classifyInvestigation(t) }));
+  const counts = { available: 0, pending: 0, 'not-supplied': 0 } as Record<InvStatus, number>;
+  inv.forEach((i) => { counts[i.s]++; });
   return (
-    <div className="page-enter mx-auto max-w-4xl space-y-4 px-4 py-6 md:py-8">
+    <div className="page-enter mx-auto max-w-[1200px] space-y-3 px-4 py-5 md:px-6">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-primary" data-testid="button-back-cases"><ArrowLeft size={15} /> All cases</button>
-      <div className="surface p-6">
+      {storageError && <p role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">Your reasoning could not be saved on this device. Keep this page open or copy your response before leaving.</p>}
+      <div className="surface p-5">
         <div className="flex flex-wrap gap-1.5"><Chip tone="primary">{c.subject}</Chip><Chip>{c.difficulty}</Chip>{done && <Chip tone="success"><CheckCircle2 size={11} /> Completed</Chip>}</div>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight">{c.title}</h1>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-muted/60 p-3"><p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><UserRound size={13} /> Patient</p><p className="mt-1 text-sm">{c.demographics}</p></div>
-          <div className="rounded-xl bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Chief complaint</p><p className="mt-1 text-sm">{c.chiefComplaint}</p></div>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">{c.title}</h1>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg bg-muted/60 p-3"><p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><UserRound size={13} /> Patient profile</p><p className="mt-1 text-sm">{c.demographics}</p></div>
+          <div className="rounded-lg bg-muted/60 p-3"><p className="text-xs font-semibold text-muted-foreground">Chief complaint</p><p className="mt-1 text-sm">{c.chiefComplaint}</p></div>
         </div>
       </div>
-      <Section title="Clinical history" items={c.history} />
-      <Section title="Examination findings" items={c.examination} />
-      <Section title="Investigation results" items={c.investigations} />
-      {!revealed ? (
-        <div className="surface flex flex-col items-center p-6 text-center">
-          <p className="text-sm font-semibold">Form your own differential before revealing.</p>
-          <Btn className="mt-3" onClick={() => setRevealed(true)} data-testid="button-reveal-case">Reveal reasoning and management</Btn>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Section title="Clinical history" items={c.history} />
+        <div className="space-y-3">
+          <Section title="Examination findings" items={c.examination} />
+          <section className="surface p-4" data-testid="section-investigations">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="eyebrow">Investigations</h3>
+              <span className="flex flex-wrap gap-1">{(Object.keys(counts) as InvStatus[]).map((k) => <Chip key={k} tone={INV_META[k].tone}>{INV_META[k].label}: {counts[k]}</Chip>)}</span></div>
+            <ul className="mt-2 space-y-2">{inv.map((i, n) => (
+              <li key={n} className="rounded-lg border border-border p-2.5 text-sm leading-6" data-testid={`investigation-${n}`}>
+                <Chip tone={INV_META[i.s].tone}>{INV_META[i.s].label}</Chip><p className="mt-1">{i.t}</p>
+              </li>))}</ul>
+            <p className="mt-2 text-[11px] text-muted-foreground">Ordering or requesting a test does not make a result pending or available. No ECG, troponin or imaging value is shown unless the source case states it.</p>
+          </section>
         </div>
+      </div>
+      {!revealed ? (
+        <section className="surface p-5" aria-labelledby="reasoning-title" data-testid="section-reasoning-gate">
+          <h2 id="reasoning-title" className="text-base font-bold">Commit to your reasoning</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">Diagnosis, management and learning points stay hidden until you record a differential and a short justification. Drafts save on this device.</p>
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <label className="text-xs font-semibold">Your differential diagnosis
+              <textarea value={d.differential} onChange={(e) => setD({ ...d, differential: e.target.value })} rows={4} maxLength={1000} placeholder="Rank your most likely and must-not-miss diagnoses" data-testid="input-case-differential" className="mt-1 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal outline-none focus:border-primary/50" />
+            </label>
+            <label className="text-xs font-semibold">Clinical reasoning
+              <textarea value={d.reasoning} onChange={(e) => setD({ ...d, reasoning: e.target.value })} rows={4} maxLength={1500} placeholder="Which findings support or argue against your leading diagnosis?" data-testid="input-case-reasoning" className="mt-1 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal outline-none focus:border-primary/50" />
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">{ready ? 'Ready to reveal.' : 'Add a differential and at least a sentence of reasoning.'}</span>
+            <Btn disabled={!ready} onClick={() => setD({ ...d, submitted: true })} data-testid="button-reveal-case">Submit and reveal</Btn>
+          </div>
+        </section>
       ) : (
         <>
-          <Section title="Differential diagnoses" items={c.differentials} />
-          <section className="surface border-primary/30 p-5"><h3 className="text-sm font-semibold text-primary">Final diagnosis</h3><p className="mt-1 text-lg font-bold" data-testid="text-case-diagnosis">{c.diagnosis}</p></section>
-          <Section title="Management" items={c.management} />
+          {(d.differential || d.reasoning) && (
+            <section className="surface border-[hsl(var(--gold)/.4)] p-4" data-testid="section-learner-reasoning">
+              <h3 className="eyebrow">Your reasoning</h3>
+              <div className="mt-2 grid gap-3 text-sm leading-6 lg:grid-cols-2"><p className="whitespace-pre-wrap"><span className="font-semibold">Differential: </span>{d.differential}</p><p className="whitespace-pre-wrap"><span className="font-semibold">Reasoning: </span>{d.reasoning}</p></div>
+            </section>
+          )}
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Section title="Differential diagnoses" items={c.differentials} />
+            <div className="space-y-3">
+              <section className="surface border-primary/30 p-4"><h3 className="eyebrow">Final diagnosis</h3><p className="mt-1 text-base font-bold" data-testid="text-case-diagnosis">{c.diagnosis}</p></section>
+              <Section title="Management" items={c.management} />
+            </div>
+          </div>
           <Section title="Learning points" items={c.learningPoints} />
           <div className="flex justify-end">
             <Btn onClick={() => update((s) => { s.cases[c.id] = { openedAt: s.cases[c.id]?.openedAt ?? new Date().toISOString(), completedAt: done ? undefined : new Date().toISOString() }; })} variant={done ? 'secondary' : 'primary'} data-testid="button-complete-case">

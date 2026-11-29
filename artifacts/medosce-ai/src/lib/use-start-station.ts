@@ -4,6 +4,7 @@ import { useCreatePracticeSession } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
 import { registerAttempt } from './store';
 import type { SessionX } from './types';
+import { prepareStationTimer } from './station-timer';
 
 export function useStartStation() {
   const create = useCreatePracticeSession();
@@ -18,6 +19,8 @@ export function useStartStation() {
       {
         onSuccess: (session) => {
           registerAttempt(session as SessionX);
+          try { prepareStationTimer(session.id); }
+          catch { toast({ title: 'Timer storage unavailable', description: 'The timer will use the original station start time. Keep this page open.', variant: 'destructive' }); }
           setStartingId(null);
           setLocation(`/practice/${session.id}`);
         },

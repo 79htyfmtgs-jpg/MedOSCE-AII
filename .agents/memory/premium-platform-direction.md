@@ -14,3 +14,11 @@ Preserve working scenarios, conversations, timer, existing routes, stored record
 **Why:** these are explicit requirements in the user's uploaded premium-platform brief.
 
 **How to apply:** apply these constraints across the dashboard, simulator, scoring, learning modules, analytics, and responsive application shell; distinguish deliberate new-rubric changes from accidental regressions and preserve historical results.
+
+The second-stage refinement requires structured questions alongside optional free text, a compact clinical workspace, genuine-action checklist coverage, and start/pause/resume controls. Reset means a confirmed fresh attempt, not deleting or overwriting an existing transcript or score. Existing attempts retain their original elapsed-time semantics; new attempts wait for explicit Start.
+
+Clinical case diagnosis and management stay concealed until the learner records a differential and supporting reasoning; already-completed cases can remain available for review. An ordered investigation is neither an available result nor necessarily a pending result. Never invent ECG findings or troponin values.
+
+**Why:** the user's refinement brief explicitly prioritises clinical immersion, honest investigation states, functional controls, and preservation of existing data.
+
+**How to apply:** keep practice timing distinct from visible-tab study-time analytics, retain rubric-version labels, and use only scenario-authored responses and clinical information.

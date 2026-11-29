@@ -9,7 +9,8 @@
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
     "test:medosce": "bash scripts/test-medosce-conversation.sh",
     "test:medosce:assessment": "node scripts/test-medosce-assessment.mjs",
-    "test:medosce:store": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/lib/store.test.ts"
+    "test:medosce:store": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/lib/store.test.ts",
+    "test:medosce:timer": "pnpm --filter @workspace/scripts exec tsx ../artifacts/medosce-ai/src/lib/station-timer.test.ts"
   },
   "private": true,
   "dependencies": {
